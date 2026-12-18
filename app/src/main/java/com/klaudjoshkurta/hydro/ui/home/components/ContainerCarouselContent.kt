@@ -52,13 +52,12 @@ fun ContainerCarouselContent(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
-        Spacer(modifier = Modifier.height(16.dp))
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            val pageWidth = 148.dp
+            val pageWidth = 200.dp
             val horizontalPadding = ((maxWidth - pageWidth) / 2).coerceAtLeast(0.dp)
             HorizontalPager(
                 state = pagerState,
@@ -97,7 +96,6 @@ fun ContainerCarouselContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
         Button(
             onClick = { onSelectContainer(activeContainer) },
             modifier = Modifier
