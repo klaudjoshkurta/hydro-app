@@ -1,0 +1,11 @@
+package com.klaudjoshkurta.hydro.domain.repository
+
+import com.klaudjoshkurta.hydro.domain.model.WaterEntry
+import kotlinx.coroutines.flow.Flow
+
+interface WaterRepository {
+    fun observeEntriesBetween(startMillis: Long, endMillis: Long): Flow<List<WaterEntry>>
+    suspend fun addEntry(amountMl: Int, timestampMillis: Long)
+    suspend fun deleteEntry(id: Long)
+    suspend fun deleteEntriesBetween(startMillis: Long, endMillis: Long)
+}
