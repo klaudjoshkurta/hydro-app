@@ -20,7 +20,13 @@ private val LightColorScheme = lightColorScheme(
     background = Color(0xFFFAF6EE),
     onBackground = Color(0xFF1C1917),
     surface = Color(0xFFF4EDE0),
-    onSurface = Color(0xFF1C1917)
+    onSurface = Color(0xFF1C1917),
+    primary = Color(0xFF2F6FC8),
+    onPrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF2F8574),
+    onSecondary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFFD95B3E),
+    onTertiary = Color(0xFFFFFFFF),
 )
 
 @Composable

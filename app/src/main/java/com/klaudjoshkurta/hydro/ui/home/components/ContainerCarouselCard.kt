@@ -23,25 +23,29 @@ fun ContainerCarouselCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(vertical = 18.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        StickerImage(
-            drawableRes = container.drawableRes(),
-            contentDescription = null,
-            size = 200.dp,
-            outlineWidth = 3.dp,
-        )
-        Text(
-            text = container.label(),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Text(
-            text = formatWaterAmount(container.amountMl, unit),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+
+    StickerImage(
+        modifier = modifier,
+        drawableRes = container.drawableRes(),
+        contentDescription = null,
+        size = 200.dp,
+        outlineWidth = 6.dp,
+        text = container.label()
+    )
+
+//    Column(
+//        modifier = modifier.padding(vertical = 18.dp, horizontal = 12.dp),
+//        horizontalAlignment = Alignment.CenterHorizontally,
+//        verticalArrangement = Arrangement.spacedBy(8.dp),
+//    ) {
+//        Text(
+//            text = container.label(),
+//            style = MaterialTheme.typography.titleSmall,
+//        )
+//        Text(
+//            text = formatWaterAmount(container.amountMl, unit),
+//            style = MaterialTheme.typography.bodySmall,
+//            color = MaterialTheme.colorScheme.onSurfaceVariant,
+//        )
+//    }
 }
