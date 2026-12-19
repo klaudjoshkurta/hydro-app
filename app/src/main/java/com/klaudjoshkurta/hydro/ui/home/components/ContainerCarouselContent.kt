@@ -48,7 +48,7 @@ fun ContainerCarouselContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Log water",
+            text = "${activeContainer.label()} · ${formatWaterAmount(activeContainer.amountMl, unit)}",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
@@ -103,9 +103,7 @@ fun ContainerCarouselContent(
                 .padding(horizontal = 24.dp)
                 .height(52.dp),
         ) {
-            Text(
-                "Add ${activeContainer.label()} · ${formatWaterAmount(activeContainer.amountMl, unit)}"
-            )
+            Text("Add water")
         }
         Spacer(modifier = Modifier.height(10.dp))
         FilledTonalButton(
