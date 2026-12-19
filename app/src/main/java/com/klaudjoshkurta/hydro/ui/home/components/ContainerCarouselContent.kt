@@ -3,17 +3,16 @@ package com.klaudjoshkurta.hydro.ui.home.components
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,13 +32,13 @@ import kotlin.math.absoluteValue
 @Composable
 fun ContainerCarouselContent(
     unit: WaterUnit,
+    pagerState: PagerState,
     onSelectContainer: (DrinkContainer) -> Unit,
     onCustomClick: () -> Unit,
 ) {
     val containers = DrinkContainer.entries
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { containers.size })
     val scope = rememberCoroutineScope()
-    val activeContainer = containers[pagerState.currentPage]
+    val activeContainer = containers.getOrNull(pagerState.currentPage)
 
     Column(
         modifier = Modifier
@@ -48,7 +47,7 @@ fun ContainerCarouselContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "${activeContainer.label()} · ${formatWaterAmount(activeContainer.amountMl, unit)}",
+            text = activeContainer?.let { "${it.label()} · ${formatWaterAmount(it.amountMl, unit)}" } ?: "Custom amount",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
@@ -57,36 +56,38 @@ fun ContainerCarouselContent(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            val pageWidth = 200.dp
+            val stickerSize = minOf(300.dp, maxWidth, maxHeight).coerceAtLeast(2.dp)
+            // Keep tap targets separate while allowing transparent image margins to overlap.
+            val pageWidth = stickerSize * 0.66f
             val horizontalPadding = ((maxWidth - pageWidth) / 2).coerceAtLeast(0.dp)
             HorizontalPager(
                 state = pagerState,
                 pageSize = PageSize.Fixed(pageWidth),
                 contentPadding = PaddingValues(horizontal = horizontalPadding),
-                pageSpacing = 12.dp,
                 beyondViewportPageCount = 2,
                 modifier = Modifier.fillMaxWidth(),
             ) { page ->
-                val container = containers[page]
+                val container = containers.getOrNull(page)
                 ContainerCarouselCard(
                     container = container,
+                    size = stickerSize,
                     unit = unit,
                     modifier = Modifier
                         .width(pageWidth)
                         .graphicsLayer {
-                            val pageOffset = (
-                                    (pagerState.currentPage - page) +
-                                            pagerState.currentPageOffsetFraction
-                                    )
-                                .absoluteValue
-                                .coerceIn(0f, 1f)
-                            val scale = lerp(1f, 0.78f, pageOffset)
+                            val signedOffset = pagerState.getOffsetDistanceInPages(page)
+                                .coerceIn(-1f, 1f)
+                            val pageOffset = signedOffset.absoluteValue
+                            rotationZ = signedOffset * 7f
+                            val scale = lerp(1f, 0.71f, pageOffset)
                             scaleX = scale
                             scaleY = scale
                             alpha = lerp(1f, 0.45f, pageOffset)
                         },
                     onClick = {
-                        if (page == pagerState.currentPage) {
+                        if (container == null) {
+                            onCustomClick()
+                        } else if (page == pagerState.currentPage) {
                             onSelectContainer(container)
                         } else {
                             scope.launch { pagerState.animateScrollToPage(page) }
@@ -97,23 +98,13 @@ fun ContainerCarouselContent(
         }
 
         Button(
-            onClick = { onSelectContainer(activeContainer) },
+            onClick = { activeContainer?.let(onSelectContainer) ?: onCustomClick() },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .height(52.dp),
         ) {
-            Text("Add water")
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        FilledTonalButton(
-            onClick = onCustomClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .height(52.dp),
-        ) {
-            Text("Custom amount")
+            Text(if (activeContainer == null) "Enter amount" else "Add water")
         }
     }
 }

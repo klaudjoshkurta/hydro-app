@@ -12,10 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -27,10 +23,14 @@ import com.klaudjoshkurta.hydro.utils.StickerImage
 
 @Composable
 fun HomeScreen(
+    showAddSheet: Boolean,
+    sheetVisible: Boolean,
+    onShowAddSheet: (Boolean) -> Unit,
+    onCustomAmount: (WaterUnit) -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToSettings: () -> Unit,
 ) {
-    var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    val unit = WaterUnit.ML
 
     Scaffold { innerPadding ->
         Box(
@@ -50,7 +50,7 @@ fun HomeScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Button(
-                    onClick = { showAddSheet = true },
+                    onClick = { onShowAddSheet(true) },
                     modifier = Modifier.width(100.dp).height(64.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.surface,
@@ -67,10 +67,11 @@ fun HomeScreen(
 
         if (showAddSheet) {
             AddWaterBottomSheet(
-                unit = WaterUnit.ML,//uiState.unit,
-                onDismiss = { showAddSheet = false },
+                unit = unit,
+                visible = sheetVisible,
+                onDismiss = { onShowAddSheet(false) },
                 onSelectContainer = { /**container -> onAddWater(container.amountMl, container)*/ },
-                onAddCustomAmount = { /**amountMl -> onAddWater(amountMl, null)*/ },
+                onCustomClick = { onCustomAmount(unit) },
             )
         }
     }

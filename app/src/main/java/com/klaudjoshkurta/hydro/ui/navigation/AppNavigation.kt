@@ -1,6 +1,10 @@
 package com.klaudjoshkurta.hydro.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -8,6 +12,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.klaudjoshkurta.hydro.ui.customamount.CustomAmountScreen
 import com.klaudjoshkurta.hydro.ui.home.HomeScreen
 import com.klaudjoshkurta.hydro.ui.onboarding.OnboardingScreen
 import com.klaudjoshkurta.hydro.ui.profile.ProfileScreen
@@ -19,6 +24,7 @@ fun AppNavigation(
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(startDestination)
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     NavDisplay(
         backStack = backStack,
@@ -39,8 +45,22 @@ fun AppNavigation(
             }
             entry<HomeRoute> {
                 HomeScreen(
+                    showAddSheet = showAddSheet,
+                    sheetVisible = backStack.lastOrNull() == HomeRoute,
+                    onShowAddSheet = { showAddSheet = it },
+                    onCustomAmount = { backStack.add(CustomAmountRoute(it)) },
                     onNavigateToProfile = { backStack.add(ProfileRoute) },
                     onNavigateToSettings = { backStack.add(SettingsRoute) },
+                )
+            }
+            entry<CustomAmountRoute> { route ->
+                CustomAmountScreen(
+                    unit = route.unit,
+                    onNavigateBack = { backStack.removeLastOrNull() },
+                    onConfirm = { _ ->
+                        showAddSheet = false
+                        backStack.removeLastOrNull()
+                    },
                 )
             }
             entry<ProfileRoute> {
