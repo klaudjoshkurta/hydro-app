@@ -1,0 +1,250 @@
+<resources>
+    <string name="history">Ιστορικό νερού</string>
+    <string name="back">Πίσω</string>
+    <string name="today">Σήμερα</string>
+    <string name="history_samples">Οι παλαιότερες καταγραφές είναι ενδεικτικές.</string>
+    <string name="today_date">Σήμερα · %1$s</string>
+    <string name="goal_percent">%1$d%% του στόχου των %2$d ml</string>
+    <string name="history_empty">Δεν υπάρχουν καταγραφές για αυτή την ημέρα.</string>
+    <string name="drinks">Καταγραφές (%1$d)</string>
+    <string name="sample_data">Ενδεικτικά στοιχεία</string>
+    <string name="edit_drink">Επεξεργασία καταγραφής</string>
+    <string name="custom_amount">Άλλη ποσότητα</string>
+    <string name="delete_digit">Διαγραφή τελευταίου ψηφίου</string>
+    <string name="clear">Σβήσιμο</string>
+    <string name="profile_sticker">Αυτοκόλλητο προφίλ</string>
+    <string name="edit_profile">Επεξεργασία προφίλ</string>
+    <string name="avatar_color">Χρώμα εικονιδίου</string>
+    <string name="display_name">Όνομα</string>
+    <string name="hydro_user">Χρήστης Hydro</string>
+    <string name="initials_hint">Άφησέ το κενό για να εμφανίζονται τα αρχικά HU.</string>
+    <string name="save_changes">Αποθήκευση αλλαγών</string>
+    <string name="color_lavender">Λεβάντα</string>
+    <string name="color_sky">Γαλάζιο</string>
+    <string name="color_mint">Μέντα</string>
+    <string name="color_honey">Μελί</string>
+    <string name="color_coral">Κοραλλί</string>
+    <string name="choose_fish">Επιλογή ψαριού</string>
+    <string name="daily_intake">Σημερινή κατανάλωση νερού: %1$s</string>
+    <string name="edit_goal">Αλλαγή ημερήσιου στόχου</string>
+    <string name="goal_amount">Ημερήσιος στόχος · %1$s</string>
+    <string name="menu">Μενού</string>
+    <string name="add_water">Προσθήκη νερού</string>
+    <string name="crop_help">Άνοιξε τα δάχτυλα για μεγέθυνση και σύρε τη φωτογραφία για να τη μετακινήσεις.</string>
+    <string name="crop_preview">Προεπισκόπηση περικοπής</string>
+    <string name="photo_zoom">Μεγέθυνση φωτογραφίας</string>
+    <string name="reset">Επαναφορά</string>
+    <string name="achievements">Επιτεύγματα</string>
+    <string name="achievements_summary">Δες την πρόοδό σου</string>
+    <string name="tips">Συμβουλές ενυδάτωσης</string>
+    <string name="tips_summary">Κάνε το νερό καθημερινή συνήθεια</string>
+    <string name="settings">Ρυθμίσεις</string>
+    <string name="settings_summary">Ρύθμισε τις προτιμήσεις σου</string>
+    <string name="about">Σχετικά με το Hydro</string>
+    <string name="about_summary">Μάθε για την εφαρμογή</string>
+    <string name="photo_open_failed">Δεν ήταν δυνατό το άνοιγμα της φωτογραφίας. Δοκίμασε μια άλλη.</string>
+    <string name="photo_no_person">Δεν εντοπίστηκε άτομο. Δοκίμασε μια πιο κοντινή λήψη με καλό φωτισμό.</string>
+    <string name="sticker_failed">Δεν δημιουργήθηκε το αυτοκόλλητο. Δοκίμασε άλλη φωτογραφία.</string>
+    <string name="camera_unavailable">Η κάμερα δεν είναι διαθέσιμη. Επίλεξε μια φωτογραφία.</string>
+    <string name="add_photo">Προσθήκη φωτογραφίας</string>
+    <string name="change_photo">Αλλαγή φωτογραφίας</string>
+    <string name="frame_photo">Ρύθμιση κάδρου</string>
+    <string name="opening_photo">Άνοιγμα φωτογραφίας…</string>
+    <string name="creating_sticker">Δημιουργία αυτοκόλλητου…</string>
+    <string name="sticker_preview">Προεπισκόπηση αυτοκόλλητου</string>
+    <string name="use_sticker">Χρήση αυτοκόλλητου</string>
+    <string name="adjust_photo">Προσαρμογή φωτογραφίας</string>
+    <string name="create_sticker">Δημιουργία αυτοκόλλητου</string>
+    <string name="choose_another">Νέα λήψη ή επιλογή άλλης φωτογραφίας</string>
+    <string name="local_processing">Το φόντο αφαιρείται στη συσκευή σου.</string>
+    <string name="adjust_crop">Αλλαγή περικοπής</string>
+    <string name="take_selfie">Βγάλε μια σέλφι</string>
+    <string name="picker_failed">Δεν άνοιξε η επιλογή φωτογραφίας.</string>
+    <string name="choose_gallery">Επιλογή από τη συλλογή</string>
+    <string name="use_initials">Χρήση αρχικών</string>
+    <string name="daily_goal">Ημερήσιος στόχος</string>
+    <string name="continue_action">Συνέχεια</string>
+    <string name="set_daily_goal">Όρισε τον στόχο σου</string>
+    <string name="skip">Παράλειψη</string>
+    <string name="pick_fish">Διάλεξε ψαράκι</string>
+    <string name="fish_arrival">Το ψαράκι σου εμφανίζεται όταν φτάσεις στα μισά του στόχου σου.</string>
+    <string name="start_tracking">Έναρξη καταγραφής</string>
+    <string name="welcome">Καλώς ήρθες στο Hydro</string>
+    <string name="welcome_intro">Κάθε φορά που καταγράφεις νερό, η γυάλα γεμίζει. Όταν φτάσεις στα μισά του στόχου σου, εμφανίζεται το ψαράκι σου.</string>
+    <string name="ask_name">Πώς σε λένε;</string>
+    <string name="avatar_hint">Βάλε τη φωτογραφία σου σε αυτοκόλλητο ή κράτησε τα αρχικά σου.</string>
+    <string name="optional_name">Όνομα (προαιρετικό)</string>
+    <string name="get_started">Ας ξεκινήσουμε</string>
+    <string name="step_count">Βήμα %1$d από 3</string>
+    <string name="maximum">Μέγιστο %1$d %2$s</string>
+    <string name="minimum">Ελάχιστο %1$d %2$s</string>
+    <string name="flavor">Δοκίμασε νέες γεύσεις</string>
+    <string name="flavor_detail">Βάλε στο νερό σου μια φέτα λεμόνι, λίγα φύλλα μέντας ή κατεψυγμένα μούρα.</string>
+    <string name="habit">Κάν’ το συνήθεια</string>
+    <string name="breakfast">Ξεκίνα με το πρωινό</string>
+    <string name="breakfast_detail">Γέμισε ένα ποτήρι νερό όσο ετοιμάζεις τον καφέ ή το τσάι σου.</string>
+    <string name="pack_bottle">Πάρε ένα μπουκάλι μαζί σου</string>
+    <string name="pack_bottle_detail">Άφησε ένα γεμάτο μπουκάλι δίπλα στα κλειδιά σου για να το πάρεις φεύγοντας.</string>
+    <string name="keep_visible">Έχε το νερό μπροστά σου</string>
+    <string name="keep_visible_detail">Βάλε ένα ποτήρι στο γραφείο σου και ξαναγέμισέ το στο διάλειμμα.</string>
+    <string name="favorite_cup">Διάλεξε την αγαπημένη σου κούπα</string>
+    <string name="favorite_cup_detail">Μέτρησε μία φορά πόσο νερό χωράει για να ξέρεις τι ποσότητα να καταγράφεις.</string>
+    <string name="save_goal">Αποθήκευση στόχου</string>
+    <string name="small_cup">Φλιτζάνι</string>
+    <string name="glass">Ποτήρι</string>
+    <string name="mug">Κούπα</string>
+    <string name="bottle">Μπουκάλι</string>
+    <string name="tumbler">Παγούρι</string>
+    <string name="jug">Κανάτα</string>
+    <string name="version">Έκδοση %1$s</string>
+    <string name="about_intro">Στο Hydro ο ημερήσιος στόχος σου γίνεται μια γυάλα που γεμίζει κάθε φορά που καταγράφεις νερό.</string>
+    <string name="log_drink">Καταγραφή νερού</string>
+    <string name="log_drink_detail">Πάτησε το + για να επιλέξεις δοχείο ή να εισαγάγεις άλλη ποσότητα.</string>
+    <string name="set_goal">Όρισε τον στόχο σου</string>
+    <string name="set_goal_detail">Πάτησε τον ημερήσιο στόχο πάνω από τη γυάλα για να τον αλλάξεις.</string>
+    <string name="explore_badges">Ανακάλυψε τα σήματα</string>
+    <string name="explore_badges_detail">Στα Επιτεύγματα θα δεις πόσες συνεχόμενες ημέρες χρειάζεται κάθε σήμα.</string>
+    <string name="appearance">Εμφάνιση</string>
+    <string name="feedback">Αλληλεπίδραση</string>
+    <string name="fish_messages">Μηνύματα ψαριού</string>
+    <string name="fish_messages_detail">Εμφάνιση ενθαρρυντικών μηνυμάτων στη γυάλα.</string>
+    <string name="haptics">Απτική ανάδραση</string>
+    <string name="haptics_detail">Ελαφριά δόνηση σε κάθε πάτημα.</string>
+    <string name="theme_system">Σύστημα</string>
+    <string name="theme_light">Φωτεινό</string>
+    <string name="theme_dark">Σκούρο</string>
+    <string name="streak">Σερί %1$d ημερών</string>
+    <plurals name="next_badge">
+        <item quantity="one">Απομένει %1$d ημέρα για το επόμενο σήμα</item>
+        <item quantity="other">Απομένουν %1$d ημέρες για το επόμενο σήμα</item>
+    </plurals>
+    <string name="badges">Σήματα σερί</string>
+    <string name="badges_earned">%1$d από %2$d</string>
+    <string name="badge_details">Προβολή σήματος</string>
+    <string name="earned">Κερδισμένο</string>
+    <string name="locked">Κλειδωμένο</string>
+    <string name="days">%1$d ημέρες</string>
+    <string name="badge_earned">Πέτυχες τον ημερήσιο στόχο σου για %1$d συνεχόμενες ημέρες και κέρδισες αυτό το σήμα.</string>
+    <string name="badge_unlock">Πέτυχε τον ημερήσιο στόχο σου για %1$d συνεχόμενες ημέρες για να ξεκλειδώσεις αυτό το σήμα.</string>
+    <string name="badge_progress">%1$d από %2$d ημέρες</string>
+    <string name="delete_drink">Διαγραφή καταγραφής;</string>
+    <string name="delete_drink_detail">Να αφαιρεθούν από το σύνολο της ημέρας τα %1$d ml που καταγράφηκαν στις %2$s;</string>
+    <string name="cancel">Ακύρωση</string>
+    <string name="delete">Διαγραφή</string>
+    <string name="amount_error">Συμπλήρωσε από 1 έως 5000 ml.</string>
+    <string name="time">Ώρα</string>
+    <string name="save">Αποθήκευση</string>
+    <string name="fish_goldfish">Χρυσόψαρο</string>
+    <string name="fish_clownfish">Ψάρι κλόουν</string>
+    <string name="fish_betta">Μονομάχος</string>
+    <string name="fish_pufferfish">Φουσκωτόψαρο</string>
+    <string name="fish_axolotl">Αξολότλ</string>
+    <string name="fish_jellyfish">Μέδουσα</string>
+    <string name="fish_octopus">Χταπόδι</string>
+    <string name="enter_custom">Εισαγωγή ποσότητας</string>
+    <string-array name="message_goldfish_goal">
+        <item>Πέτυχες τον στόχο!</item>
+        <item>Είσαι χρυσάφι!</item>
+        <item>Κόλλα πτερύγιο!</item>
+    </string-array>
+    <string-array name="message_clownfish_goal">
+        <item>Γκολ! Φυσαλίδες!</item>
+        <item>Γουλιά και ζήτω!</item>
+        <item>Τέλειο φινάλε!</item>
+    </string-array>
+    <string-array name="message_betta_goal">
+        <item>Στόχος επετεύχθη!</item>
+        <item>Στην υγειά σου!</item>
+        <item>Άψογο φινάλε.</item>
+    </string-array>
+    <string-array name="message_pufferfish_goal">
+        <item>ΣΤΟΧΟΣ! Θα σκάσω!</item>
+        <item>Φουσκώνω από χαρά!</item>
+        <item>Χειροκρότημα!</item>
+    </string-array>
+    <string-array name="message_axolotl_goal">
+        <item>Τα κατάφερες. Ύπνος;</item>
+        <item>Ώρα για χαλάρωση.</item>
+        <item>Νίκη και άραγμα!</item>
+    </string-array>
+    <string-array name="message_jellyfish_goal">
+        <item>Στόχος! Ας αφεθούμε.</item>
+        <item>Λάμπεις σήμερα.</item>
+        <item>Ώρα για ηρεμία.</item>
+    </string-array>
+    <string-array name="message_octopus_goal">
+        <item>Στόχος! Κόλλα οχτώ!</item>
+        <item>Παλαμάκια επί οχτώ!</item>
+        <item>Τι φινάλε!</item>
+    </string-array>
+    <string-array name="message_goldfish_close">
+        <item>Άλλα %1$d ml ακόμα!</item>
+        <item>Φτάνουμε!</item>
+        <item>Είμαι μαζί σου!</item>
+    </string-array>
+    <string-array name="message_clownfish_close">
+        <item>%1$d ml ως το τέρμα!</item>
+        <item>Βλέπεις τη στεριά;</item>
+        <item>Μια ουρά έμεινε!</item>
+    </string-array>
+    <string-array name="message_betta_close">
+        <item>Μένουν %1$d ml. Εύγε!</item>
+        <item>Έρχεται το φινάλε.</item>
+        <item>Τι φινέτσα!</item>
+    </string-array>
+    <string-array name="message_pufferfish_close">
+        <item>Μόνο %1$d ml ακόμα!</item>
+        <item>ΜΙΑ ΑΝΑΣΑ!</item>
+        <item>Ανυπομονώ!</item>
+    </string-array>
+    <string-array name="message_axolotl_close">
+        <item>Άλλα %1$d ml. Χαλαρά.</item>
+        <item>Σχεδόν φτάσαμε.</item>
+        <item>Με την ησυχία σου.</item>
+    </string-array>
+    <string-array name="message_jellyfish_close">
+        <item>%1$d ml ως την ακτή.</item>
+        <item>Όλο και πιο κοντά…</item>
+        <item>Σιγά σιγά.</item>
+    </string-array>
+    <string-array name="message_octopus_close">
+        <item>Μένουν %1$d ml. Μέτρησα!</item>
+        <item>Όλα τα πλοκάμια εδώ!</item>
+        <item>Αγγίζουμε τον στόχο!</item>
+    </string-array>
+    <string-array name="message_goldfish_progress">
+        <item>%1$d%%! Πώς πάμε έτσι!</item>
+        <item>Γουλιές παρέα!</item>
+        <item>Μου έφτιαξες τη μέρα!</item>
+    </string-array>
+    <string-array name="message_clownfish_progress">
+        <item>%1$d%%; Μα τα λέπια μου!</item>
+        <item>Τι νερά κάνεις;</item>
+        <item>Πλατς!</item>
+    </string-array>
+    <string-array name="message_betta_progress">
+        <item>%1$d%%. Θαυμάσια.</item>
+        <item>Άψογο γούστο.</item>
+        <item>Τι κομψός ρυθμός!</item>
+    </string-array>
+    <string-array name="message_pufferfish_progress">
+        <item>%1$d%% κιόλας;!</item>
+        <item>Γουλιά και ΝΙΚΗ!</item>
+        <item>Μεγάλη υπόθεση!</item>
+    </string-array>
+    <string-array name="message_axolotl_progress">
+        <item>%1$d%% και αράζουμε.</item>
+        <item>Μετράει κάθε γουλιά.</item>
+        <item>Σου κράτησα θέση.</item>
+    </string-array>
+    <string-array name="message_jellyfish_progress">
+        <item>%1$d%%. Πάμε με το κύμα.</item>
+        <item>Ανάσα και χαλάρωση.</item>
+        <item>Ένα κύμα τη φορά.</item>
+    </string-array>
+    <string-array name="message_octopus_progress">
+        <item>%1$d%%! Κόλλα οχτώ!</item>
+        <item>Το ’χεις!</item>
+        <item>Θες ένα πλοκάμι;</item>
+    </string-array>
+</resources>

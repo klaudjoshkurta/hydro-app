@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.achievements
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -58,14 +59,14 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Achievements") },
+                title = { Text(stringResource(R.string.achievements)) },
                 navigationIcon = {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
                         IconButton(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     }
                 },
@@ -88,7 +89,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                         StickerImage(R.drawable.menu_water_drinking_achievements, null, 96.dp)
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
                             Text(
-                                "$streakDays-day streak",
+                                stringResource(R.string.streak, streakDays),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -98,7 +99,9 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                                 )
                                 Text(
-                                    "${next.days - streakDays} days to your next badge",
+                                    androidx.compose.ui.res.pluralStringResource(
+                                        R.plurals.next_badge, next.days - streakDays, next.days - streakDays,
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.onSurfaceVariant,
                                 )
@@ -109,24 +112,26 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Streak badges", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Text("$earnedCount of ${badges.size} earned", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.badges), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.badges_earned, earnedCount, badges.size), color = colors.primary, style = MaterialTheme.typography.labelLarge)
                 }
             }
             items(badges, key = { it.days }) { badge ->
                 val earned = badge.days <= streakDays
+                val lockedLabel = stringResource(R.string.locked)
+                val earnedLabel = stringResource(R.string.earned)
                 Column(
                     modifier = Modifier
                         .clickable(
                             interactionSource = null,
                             indication = null,
                             role = Role.Button,
-                            onClickLabel = "Show badge details",
+                            onClickLabel = stringResource(R.string.badge_details),
                         ) {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             selectedDays = badge.days
                         }
-                        .semantics { stateDescription = if (earned) "Earned" else "Locked" },
+                        .semantics { stateDescription = if (earned) earnedLabel else lockedLabel },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     StickerImage(
@@ -138,7 +143,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                         shadowOffsetY = 2.dp,
                     )
                     Text(
-                        "${badge.days} days",
+                        stringResource(R.string.days, badge.days),
                         style = MaterialTheme.typography.titleSmall,
                         color = if (earned) colors.onSurface else colors.onSurfaceVariant,
                     )
@@ -175,14 +180,14 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
                 shadowOffsetY = 4.dp,
             )
             Text(
-                "${badge.days}-day streak",
+                stringResource(R.string.streak, badge.days),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                if (earned) "You earned this badge by reaching your daily water goal ${badge.days} days in a row."
-                else "Reach your daily water goal ${badge.days} days in a row to unlock this badge.",
+                if (earned) stringResource(R.string.badge_earned, badge.days)
+                else stringResource(R.string.badge_unlock, badge.days),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -190,7 +195,7 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
             if (!earned) {
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "$streakDays of ${badge.days} days",
+                    stringResource(R.string.badge_progress, streakDays, badge.days),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

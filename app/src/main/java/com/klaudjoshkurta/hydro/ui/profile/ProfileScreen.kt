@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.ImageBitmap
@@ -41,7 +42,7 @@ enum class AvatarColor(val background: Color, val ink: Color) {
 @Composable
 internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitmap?) {
     if (sticker != null) {
-        Image(sticker, "Profile sticker", Modifier.size(112.dp))
+        Image(sticker, stringResource(R.string.profile_sticker), Modifier.size(112.dp))
         return
     }
     val initials = remember(name) {
@@ -81,13 +82,13 @@ internal fun ProfileScreen(
             modifier = Modifier.imePadding(),
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Edit profile") },
+                    title = { Text(stringResource(R.string.edit_profile)) },
                     navigationIcon = {
                         IconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -102,13 +103,20 @@ internal fun ProfileScreen(
                 AvatarEditor(draft, selected, avatar)
                 Spacer(Modifier.height(24.dp))
                 if (avatar.photo == null) {
-                    Text("Avatar color", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.avatar_color), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AvatarColor.entries.forEach { color ->
+                            val colorName = stringResource(when (color) {
+                                    AvatarColor.Lavender -> R.string.color_lavender
+                                    AvatarColor.Sky -> R.string.color_sky
+                                    AvatarColor.Mint -> R.string.color_mint
+                                    AvatarColor.Honey -> R.string.color_honey
+                                    AvatarColor.Coral -> R.string.color_coral
+                            })
                             Box(
                                 modifier = Modifier.size(48.dp)
-                                    .semantics { contentDescription = color.name }
+                                    .semantics { contentDescription = colorName }
                                     .selectable(selected == color, role = Role.RadioButton) {
                                         tap()
                                         selected = color
@@ -129,9 +137,9 @@ internal fun ProfileScreen(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Display name") },
-                    placeholder = { Text("Hydro User") },
-                    supportingText = { if (avatar.photo == null) Text("Leave blank to use the default initials, HU.") },
+                    label = { Text(stringResource(R.string.display_name)) },
+                    placeholder = { Text(stringResource(R.string.hydro_user)) },
+                    supportingText = { if (avatar.photo == null) Text(stringResource(R.string.initials_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
                     keyboardOptions = KeyboardOptions(
@@ -147,7 +155,7 @@ internal fun ProfileScreen(
                         tap()
                         onSave(trimmed, selected, avatar.photo)
                     },
-                ) { Text("Save changes") }
+                ) { Text(stringResource(R.string.save_changes)) }
             }
         }
     }

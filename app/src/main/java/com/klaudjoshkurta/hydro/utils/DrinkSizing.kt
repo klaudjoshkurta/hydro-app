@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.utils
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
@@ -18,13 +19,14 @@ fun DrinkContainer.drawableRes(): Int = when (this) {
     DrinkContainer.JUG -> R.drawable.container_large_bottle_1000ml_34oz
 }
 
+@androidx.compose.runtime.Composable
 fun DrinkContainer.label(): String = when (this) {
-    DrinkContainer.CUP -> "Small Cup"
-    DrinkContainer.GLASS -> "Glass"
-    DrinkContainer.MUG -> "Mug"
-    DrinkContainer.BOTTLE -> "Bottle"
-    DrinkContainer.TUMBLER -> "Tumbler"
-    DrinkContainer.JUG -> "Jug"
+    DrinkContainer.CUP -> stringResource(R.string.small_cup)
+    DrinkContainer.GLASS -> stringResource(R.string.glass)
+    DrinkContainer.MUG -> stringResource(R.string.mug)
+    DrinkContainer.BOTTLE -> stringResource(R.string.bottle)
+    DrinkContainer.TUMBLER -> stringResource(R.string.tumbler)
+    DrinkContainer.JUG -> stringResource(R.string.jug)
 }
 
 fun formatWaterAmount(amountMl: Int, unit: WaterUnit): String = when (unit) {

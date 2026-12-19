@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -133,7 +135,7 @@ internal fun StickerCarousel(
                 .height(64.dp),
             onClick = { activate(pagerState.currentPage) },
         ) {
-            CarouselActionIcon(if (pagerState.currentPage == editorPage) "Enter custom amount" else confirmLabel) {
+            CarouselActionIcon(if (pagerState.currentPage == editorPage) stringResource(R.string.enter_custom) else confirmLabel) {
                 if (editorPage < 0) 0f
                 else 1f - pagerState.getOffsetDistanceInPages(editorPage).absoluteValue.coerceAtMost(1f)
             }

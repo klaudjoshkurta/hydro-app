@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -18,7 +19,16 @@ internal fun BowlFish.artworkRes() = when (this) {
     BowlFish.OCTOPUS -> R.drawable.fish_mini_octopus
 }
 
-internal fun BowlFish.displayName() = name.lowercase().replaceFirstChar { it.uppercase() }
+@Composable
+internal fun BowlFish.displayName() = stringResource(when (this) {
+    BowlFish.GOLDFISH -> R.string.fish_goldfish
+    BowlFish.CLOWNFISH -> R.string.fish_clownfish
+    BowlFish.BETTA -> R.string.fish_betta
+    BowlFish.PUFFERFISH -> R.string.fish_pufferfish
+    BowlFish.AXOLOTL -> R.string.fish_axolotl
+    BowlFish.JELLYFISH -> R.string.fish_jellyfish
+    BowlFish.OCTOPUS -> R.string.fish_octopus
+})
 
 @Composable
 internal fun FishPickerSheet(
@@ -32,7 +42,7 @@ internal fun FishPickerSheet(
     val entries = fish.mapIndexed { index, species ->
         CarouselEntry(stickers[index], AnnotatedString(species.displayName()), FishStickerScale)
     }
-    StickerCarouselSheet(entries, pagerState, "Choose fish", onDismiss) { page ->
+    StickerCarouselSheet(entries, pagerState, stringResource(R.string.choose_fish), onDismiss) { page ->
         onSelect(fish[page])
         onDismiss()
     }

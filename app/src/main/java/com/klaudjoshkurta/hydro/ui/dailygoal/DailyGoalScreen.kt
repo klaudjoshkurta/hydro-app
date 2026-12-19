@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.dailygoal
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.runtime.Composable
 import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.ui.customamount.AmountEntryScreen
@@ -11,8 +13,8 @@ fun DailyGoalScreen(
     onSave: (Int) -> Unit,
 ) {
     AmountEntryScreen(
-        title = "Daily goal",
-        confirmLabel = "Save goal",
+        title = stringResource(R.string.daily_goal),
+        confirmLabel = stringResource(R.string.save_goal),
         suffix = "ml",
         initialAmount = goalMl,
         range = UserProfile.MIN_DAILY_GOAL_ML..UserProfile.MAX_DAILY_GOAL_ML,

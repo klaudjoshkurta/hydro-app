@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -50,13 +52,14 @@ fun AddWaterBottomSheet(
     if (!visible) return
     val amountStyle = SpanStyle(MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold)
     val entries = DrinkContainer.entries.mapIndexed { index, container ->
+        val label = container.label()
         CarouselEntry(stickers[index], buildAnnotatedString {
-            append("${container.label()} · ")
+            append("$label · ")
             withStyle(amountStyle) { append(formatWaterAmount(container.amountMl, unit)) }
         })
-    } + CarouselEntry(stickers.last(), AnnotatedString("Custom amount"), CustomStickerScale, opensEditor = true)
+    } + CarouselEntry(stickers.last(), AnnotatedString(stringResource(R.string.custom_amount)), CustomStickerScale, opensEditor = true)
 
-    StickerCarouselSheet(entries, pagerState, "Add water", onDismiss) { page ->
+    StickerCarouselSheet(entries, pagerState, stringResource(R.string.add_water), onDismiss) { page ->
         val container = DrinkContainer.entries.getOrNull(page)
         if (container == null) {
             onCustomClick()

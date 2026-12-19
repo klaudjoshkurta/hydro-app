@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
@@ -90,11 +92,12 @@ internal fun DailyIntakeHeader(
 ) {
     val goal = remember(goalMl, unit) { formatWaterAmount(goalMl, unit) }
     val total = remember(totalMl, unit) { formatWaterAmount(totalMl, unit) }
+    val dailyIntakeLabel = stringResource(R.string.daily_intake, total)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.padding(horizontal = 24.dp),
     ) {
-        Box(Modifier.clearAndSetSemantics { contentDescription = "Today’s water intake: $total" }) {
+        Box(Modifier.clearAndSetSemantics { contentDescription = dailyIntakeLabel }) {
             RollingAmount(animation, totalMl, unit)
         }
         Row(
@@ -102,13 +105,13 @@ internal fun DailyIntakeHeader(
                 interactionSource = null,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = "Edit daily goal",
+                onClickLabel = stringResource(R.string.edit_goal),
                 onClick = onEditGoal,
             ).padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Daily goal · $goal",
+                text = stringResource(R.string.goal_amount, goal),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

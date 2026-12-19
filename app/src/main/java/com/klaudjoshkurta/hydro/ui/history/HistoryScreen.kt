@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.history
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,7 +60,7 @@ internal fun rememberToday(): Long = produceState(localDay()) {
 }.value
 
 private val utc = TimeZone.getTimeZone("UTC")
-private fun dayFormat(pattern: String) = SimpleDateFormat(pattern, Locale.getDefault()).apply { timeZone = utc }
+private fun dayFormat(pattern: String, locale: Locale) = SimpleDateFormat(pattern, locale).apply { timeZone = utc }
 
 private class Month(day: Long, locale: Locale) {
     private val first = Calendar.getInstance(utc, locale).apply {
@@ -69,8 +70,8 @@ private class Month(day: Long, locale: Locale) {
     val start = first.timeInMillis / DAY_MS
     val end = start + first.getActualMaximum(Calendar.DAY_OF_MONTH) - 1
     val offset = (first.get(Calendar.DAY_OF_WEEK) - first.firstDayOfWeek + 7) % 7
-    val title = dayFormat("MMMM yyyy").format(first.time)
-    val weekdays = List(7) { dayFormat("EEEEE").format((start - offset + it) * DAY_MS) }
+    val title = dayFormat("LLLL yyyy", locale).format(first.time)
+    val weekdays = List(7) { dayFormat("EEEEE", locale).format((start - offset + it) * DAY_MS) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,10 +90,12 @@ internal fun HistoryScreen(
     fun tap() = feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
     var selected by rememberSaveable(today) { mutableLongStateOf(today) }
     var showDetails by rememberSaveable(today) { mutableStateOf(false) }
-    val locale = Locale.getDefault()
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val date = remember(locale) { dayFormat("EEE, MMM d, yyyy") }
+    val date = remember(locale) {
+        dayFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEyMMMd"), locale)
+    }
     val firstLogged = sessionStart
     val samples = remember(firstLogged) { sampleHistory(firstLogged) }
     val entries = remember(samples, history) { samples + history }
@@ -112,13 +115,13 @@ internal fun HistoryScreen(
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Water history") },
+                    title = { Text(stringResource(R.string.history)) },
                     navigationIcon = {
                         IconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     },
                     actions = {
@@ -129,7 +132,7 @@ internal fun HistoryScreen(
                                 scope.launch { listState.animateScrollToItem(0) }
                             },
                             enabled = selected != today || listState.canScrollBackward,
-                        ) { Text("Today") }
+                        ) { Text(stringResource(R.string.today)) }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
                 )
@@ -145,7 +148,7 @@ internal fun HistoryScreen(
                     MonthGrid(month, selected, firstDay..today, totals, goalMl, ::select)
                 }
                 item {
-                    Text("Dates before this session use sample data.",
+                    Text(stringResource(R.string.history_samples),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
@@ -153,7 +156,7 @@ internal fun HistoryScreen(
         if (showDetails) {
             val label = date.format(selected * DAY_MS)
             DailyIntakeSheet(
-                title = if (selected == today) "Today · $label" else label,
+                title = if (selected == today) stringResource(R.string.today_date, label) else label,
                 drinks = entries[selected].orEmpty(),
                 stickers = stickers,
                 goalMl = goalMl,
@@ -198,18 +201,18 @@ private fun DailyIntakeSheet(
                 Text("$intake ml", style = MaterialTheme.typography.displaySmall,
                     color = colors.primary, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
-                Text("${intake * 100L / goalMl}% of your $goalMl ml goal", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.goal_percent, intake * 100L / goalMl, goalMl), style = MaterialTheme.typography.bodyLarge)
                 LinearProgressIndicator(
                     progress = { (intake.toFloat() / goalMl).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                     color = if (intake >= goalMl) colors.secondary else colors.primary,
                 )
                 if (drinks.isEmpty()) {
-                    Text("No drinks logged for this day.", color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.history_empty), color = colors.onSurfaceVariant)
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Drinks (${drinks.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        if (isSample) Text("Sample data", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Text(stringResource(R.string.drinks, drinks.size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (isSample) Text(stringResource(R.string.sample_data), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     }
                 }
             }
@@ -243,7 +246,7 @@ private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitm
     val size = if (container == null) 36.dp else 56.dp
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Edit drink", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.edit_drink), onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +261,7 @@ private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitm
         }
         Column(Modifier.weight(1f)) {
             Text("${drink.amountMl} ml", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(container?.label() ?: "Custom amount", style = MaterialTheme.typography.bodyMedium,
+            Text(container?.label() ?: stringResource(R.string.custom_amount), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

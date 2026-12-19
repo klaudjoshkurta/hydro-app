@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.drinkingtips
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -28,14 +29,14 @@ fun DrinkingTipsScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Drinking tips") },
+                title = { Text(stringResource(R.string.tips)) },
                 navigationIcon = {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
                         IconButton(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     }
                 },
@@ -55,36 +56,36 @@ fun DrinkingTipsScreen(onNavigateBack: () -> Unit) {
                 ) {
                     StickerImage(R.drawable.menu_water_drinking_tips, null, 112.dp)
                     Column(Modifier.weight(1f)) {
-                        Text("Try a new flavor", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.flavor), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Add a slice of lemon, a few mint leaves or frozen berries to your water.",
+                            stringResource(R.string.flavor_detail),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                         )
                     }
                 }
             }
-            Text("Make it a habit", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.habit), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             TipRow(
                 R.drawable.container_mug_350ml_12oz,
-                "Start with breakfast",
-                "Pour a glass of water while your coffee brews or your tea steeps.",
+                stringResource(R.string.breakfast),
+                stringResource(R.string.breakfast_detail),
             )
             TipRow(
                 R.drawable.container_water_bottle_500ml_17oz,
-                "Pack a bottle",
-                "Leave a filled bottle next to your keys so it’s easy to grab on your way out.",
+                stringResource(R.string.pack_bottle),
+                stringResource(R.string.pack_bottle_detail),
             )
             TipRow(
                 R.drawable.container_glass_250ml_8oz,
-                "Keep water in sight",
-                "Put a glass on your desk and refill it when you take a break.",
+                stringResource(R.string.keep_visible),
+                stringResource(R.string.keep_visible_detail),
             )
             TipRow(
                 R.drawable.container_small_cup_150ml_5oz,
-                "Choose a favorite cup",
-                "Measure how much your cup holds once so you know what to log each time.",
+                stringResource(R.string.favorite_cup),
+                stringResource(R.string.favorite_cup_detail),
             )
         }
     }

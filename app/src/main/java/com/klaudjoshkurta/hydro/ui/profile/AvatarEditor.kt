@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import android.app.Application
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,7 +44,7 @@ internal class ProfilePhoto(val sticker: ImageBitmap, private val frame: Portrai
 internal class AvatarState(initial: ProfilePhoto? = null) : ViewModel() {
     var photo by mutableStateOf(initial)
     var preview by mutableStateOf<ImageBitmap?>(null)
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<Int?>(null)
     var loading by mutableStateOf(false)
     var crop by mutableStateOf<PortraitCrop?>(null)
 
@@ -57,7 +59,7 @@ internal class AvatarState(initial: ProfilePhoto? = null) : ViewModel() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                error = "Couldn’t open this photo. Try another one."
+                error = R.string.photo_open_failed
             } finally {
                 capture?.delete()
                 loading = false
@@ -72,11 +74,11 @@ internal class AvatarState(initial: ProfilePhoto? = null) : ViewModel() {
         viewModelScope.launch {
             try {
                 preview = withContext(Dispatchers.Default) { selfieSticker(frame.bitmap()) }
-                if (preview == null) error = "No person found. Try a closer photo with good lighting."
+                if (preview == null) error = R.string.photo_no_person
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                error = "Couldn’t create a sticker. Try another photo."
+                error = R.string.sticker_failed
             } finally {
                 loading = false
             }
@@ -121,7 +123,7 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
         } catch (_: Exception) {
             captureName?.let { File(directory, it).delete() }
             captureName = null
-            state.error = "Camera unavailable. Choose a photo instead."
+            state.error = R.string.camera_unavailable
         }
     }
     Column(
@@ -134,7 +136,7 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
     ) {
         ProfileAvatar(name, color, state.photo?.sticker)
         Spacer(Modifier.height(8.dp))
-        Text(if (state.photo == null) "Add photo" else "Change photo",
+        Text(if (state.photo == null) stringResource(R.string.add_photo) else stringResource(R.string.change_photo),
             color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     }
     if (!open) return
@@ -151,62 +153,62 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
         ) {
             val preview = state.preview
             val crop = state.crop
-            Text(if (crop != null && preview == null) "Frame your photo" else "Profile sticker",
+            Text(if (crop != null && preview == null) stringResource(R.string.frame_photo) else stringResource(R.string.profile_sticker),
                 style = MaterialTheme.typography.headlineSmall)
             when {
                 state.loading -> {
                     CircularProgressIndicator()
-                    Text(if (crop == null) "Opening photo…" else "Creating your sticker…")
+                    Text(if (crop == null) stringResource(R.string.opening_photo) else stringResource(R.string.creating_sticker))
                 }
                 preview != null && crop != null -> {
-                    Image(preview, "Sticker preview", Modifier.size(240.dp))
+                    Image(preview, stringResource(R.string.sticker_preview), Modifier.size(240.dp))
                     Button(onClick = {
                         tap()
                         state.photo = ProfilePhoto(preview, crop)
                         dismiss()
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Use sticker") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.use_sticker)) }
                     TextButton(onClick = {
                         tap()
                         state.preview = null
-                    }) { Text("Adjust photo") }
+                    }) { Text(stringResource(R.string.adjust_photo)) }
                 }
                 crop != null -> {
                     CropControls(crop)
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                     Button(onClick = {
                         tap()
                         state.createSticker()
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Create sticker") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_sticker)) }
                     TextButton(onClick = {
                         tap()
                         state.crop = null
                         state.error = null
-                    }) { Text("Retake or choose another") }
+                    }) { Text(stringResource(R.string.choose_another)) }
                 }
                 else -> {
-                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Text("Background removal happens on this device.", style = MaterialTheme.typography.bodyMedium)
+                    state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                    Text(stringResource(R.string.local_processing), style = MaterialTheme.typography.bodyMedium)
                     state.photo?.let { photo ->
                         Button(onClick = {
                             tap()
                             state.error = null
                             state.crop = photo.editCrop()
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Adjust crop") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.adjust_crop)) }
                     }
-                    Button(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth()) { Text("Take a selfie") }
+                    Button(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.take_selfie)) }
                     OutlinedButton(onClick = {
                         tap()
                         try {
                             gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                         } catch (_: Exception) {
-                            state.error = "Couldn’t open the photo picker."
+                            state.error = R.string.picker_failed
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Choose from gallery") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.choose_gallery)) }
                     TextButton(onClick = {
                         tap()
                         state.photo = null
                         dismiss()
-                    }) { Text("Use initials") }
+                    }) { Text(stringResource(R.string.use_initials)) }
                 }
             }
         }

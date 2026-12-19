@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.history
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -44,17 +46,17 @@ internal fun EditIntakeDialog(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete drink?") },
+            title = { Text(stringResource(R.string.delete_drink)) },
             text = {
                 val logged = DateFormat.getTimeFormat(context).format(drink.timeMillis)
-                Text("Remove the ${drink.amountMl} ml logged at $logged from this day’s total?")
+                Text(stringResource(R.string.delete_drink_detail, drink.amountMl, logged))
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
             confirmButton = {
                 TextButton(onClick = {
                     tap()
                     onCommit(null)
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
             },
         )
         return
@@ -67,12 +69,12 @@ internal fun EditIntakeDialog(
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
-                Text("Edit drink", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.edit_drink), style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(20.dp))
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { input -> if (input.all { it in '0'..'9' }) amount = input },
-                    label = { Text(drink.container?.label() ?: "Custom amount") },
+                    label = { Text(drink.container?.label() ?: stringResource(R.string.custom_amount)) },
                     suffix = { Text("ml") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -81,19 +83,19 @@ internal fun EditIntakeDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 )
                 if (!valid) {
-                    Text("Enter 1 to 5000 ml.", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.amount_error), color = MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(20.dp))
-                Text("Time", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.time), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 TimeInput(state = time, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = {
                         tap()
                         confirmDelete = true
-                    }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                     Button(
                         enabled = valid,
                         onClick = {
@@ -104,7 +106,7 @@ internal fun EditIntakeDialog(
                             }
                             onCommit(drink.copy(amountMl = ml, timeMillis = updated.timeInMillis))
                         },
-                    ) { Text("Save") }
+                    ) { Text(stringResource(R.string.save)) }
                 }
             }
         }

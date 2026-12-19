@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.menu
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,11 +22,11 @@ import com.klaudjoshkurta.hydro.ui.profile.AvatarColor
 import com.klaudjoshkurta.hydro.ui.profile.ProfileAvatar
 import com.klaudjoshkurta.hydro.utils.StickerImage
 
-private enum class MenuItem(val icon: Int, val title: String, val subtitle: String) {
-    Achievements(R.drawable.menu_water_drinking_achievements, "Achievements", "Track your hydration milestones"),
-    Tips(R.drawable.menu_water_drinking_tips, "Drinking tips", "Build a daily water habit"),
-    Settings(R.drawable.menu_settings, "Settings", "Manage your preferences"),
-    About(R.drawable.menu_about, "About Hydro", "Learn more about the app"),
+private enum class MenuItem(val icon: Int, val title: Int, val subtitle: Int) {
+    Achievements(R.drawable.menu_water_drinking_achievements, R.string.achievements, R.string.achievements_summary),
+    Tips(R.drawable.menu_water_drinking_tips, R.string.tips, R.string.tips_summary),
+    Settings(R.drawable.menu_settings, R.string.settings, R.string.settings_summary),
+    About(R.drawable.menu_about, R.string.about, R.string.about_summary),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -48,13 +49,13 @@ fun MenuScreen(
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Menu") },
+                    title = { Text(stringResource(R.string.menu)) },
                     navigationIcon = {
                         IconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
@@ -80,7 +81,7 @@ fun MenuScreen(
                 Button(onClick = {
                     tap()
                     onNavigateToProfile()
-                }) { Text("Edit profile") }
+                }) { Text(stringResource(R.string.edit_profile)) }
                 Spacer(Modifier.height(28.dp))
                 Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerLow) {
                     Column {
@@ -122,8 +123,8 @@ private fun MenuRow(item: MenuItem, onClick: () -> Unit) {
             shadowOffsetY = 2.dp,
         )
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(item.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(item.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(item.subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(
             painterResource(R.drawable.ic_arrow_right),

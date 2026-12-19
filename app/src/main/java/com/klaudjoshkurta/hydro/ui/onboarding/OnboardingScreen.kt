@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.onboarding
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.pager.rememberPagerState
@@ -76,8 +77,8 @@ internal fun OnboardingScreen(
             holder.SaveableStateProvider(page) {
                 if (page == 2) {
                     AmountEntryScreen(
-                        title = "Daily goal",
-                        confirmLabel = "Continue",
+                        title = stringResource(R.string.daily_goal),
+                        confirmLabel = stringResource(R.string.continue_action),
                         suffix = "ml",
                         initialAmount = goal,
                         range = UserProfile.MIN_DAILY_GOAL_ML..UserProfile.MAX_DAILY_GOAL_ML,
@@ -88,7 +89,7 @@ internal fun OnboardingScreen(
                         },
                         header = {
                             StepHeader(page) { navigate(1) }
-                            Heading("Set your daily goal")
+                            Heading(stringResource(R.string.set_daily_goal))
                         },
                     )
                 } else {
@@ -102,7 +103,7 @@ internal fun OnboardingScreen(
                                     TextButton(onClick = {
                                         tap()
                                         onOnboardingComplete(name.trim(), goal, fish, avatar.photo)
-                                    }) { Text("Skip") }
+                                    }) { Text(stringResource(R.string.skip)) }
                                 }
                             } else {
                                 Box(Modifier.padding(horizontal = 20.dp)) {
@@ -110,8 +111,8 @@ internal fun OnboardingScreen(
                                 }
                             }
                             if (page == 3) {
-                                Heading("Choose your fish")
-                                Text("Your fish appears halfway to your goal.",
+                                Heading(stringResource(R.string.pick_fish))
+                                Text(stringResource(R.string.fish_arrival),
                                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                                     textAlign = TextAlign.Center)
                                 val pager = rememberPagerState(initialPage = fish.ordinal) { BowlFish.entries.size }
@@ -121,16 +122,14 @@ internal fun OnboardingScreen(
                                         CircularProgressIndicator()
                                     }
                                 } else {
-                                    val entries = remember(fishStickers) {
-                                        BowlFish.entries.mapIndexed { index, species ->
+                                    val entries = BowlFish.entries.mapIndexed { index, species ->
                                             CarouselEntry(fishStickers[index], AnnotatedString(species.displayName()), FishStickerScale)
-                                        }
                                     }
                                     Box(Modifier.weight(1f).padding(top = 20.dp)) {
                                         StickerCarousel(
                                             entries = entries,
                                             pagerState = pager,
-                                            confirmLabel = "Start tracking",
+                                            confirmLabel = stringResource(R.string.start_tracking),
                                             showConfirmText = true,
                                             onConfirm = { onOnboardingComplete(name.trim(), goal, BowlFish.entries[it], avatar.photo) },
                                         )
@@ -161,9 +160,9 @@ internal fun OnboardingScreen(
                                                 )
                                             }
                                         }
-                                        Heading("Welcome to Hydro")
+                                        Heading(stringResource(R.string.welcome))
                                         Text(
-                                            "Log a drink to fill your bowl. At halfway to your daily goal, your fish swims in.",
+                                            stringResource(R.string.welcome_intro),
                                             modifier = Modifier.padding(top = 12.dp),
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -171,14 +170,14 @@ internal fun OnboardingScreen(
                                     } else {
                                         AvatarEditor(name, AvatarColor.Lavender, avatar)
                                         Spacer(Modifier.height(24.dp))
-                                        Heading("What’s your name?")
-                                        Text("Use a photo sticker or keep your initials.",
+                                        Heading(stringResource(R.string.ask_name))
+                                        Text(stringResource(R.string.avatar_hint),
                                             modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
                                         OutlinedTextField(
                                             value = name,
                                             onValueChange = { name = it },
                                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                                            label = { Text("Display name (optional)") },
+                                            label = { Text(stringResource(R.string.optional_name)) },
                                             singleLine = true,
                                             shape = MaterialTheme.shapes.large,
                                             keyboardOptions = KeyboardOptions(
@@ -192,7 +191,7 @@ internal fun OnboardingScreen(
                                     modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
                                     onClick = { navigate(page + 1) },
                                 ) {
-                                    Text(if (page == 0) "Get started" else "Continue", style = MaterialTheme.typography.titleMedium)
+                                    Text(if (page == 0) stringResource(R.string.get_started) else stringResource(R.string.continue_action), style = MaterialTheme.typography.titleMedium)
                                 }
                             }
                         }
@@ -217,9 +216,9 @@ private fun StepHeader(step: Int, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IconButton(onClick = onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
         }
         LinearProgressIndicator(progress = { step / 3f }, modifier = Modifier.weight(1f))
-        Text("Step $step of 3", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.step_count, step), style = MaterialTheme.typography.labelLarge)
     }
 }

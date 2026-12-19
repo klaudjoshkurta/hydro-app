@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -28,37 +29,37 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.random.Random
 
+@Composable
 private fun BowlFish.encouragements(waterMl: Int, goalMl: Int): List<String> {
     val remaining = goalMl - waterMl
-    if (remaining <= 0) return when (this) {
-        BowlFish.GOLDFISH -> listOf("Goal met, buddy!", "You’re golden!", "High fin, friend!")
-        BowlFish.CLOWNFISH -> listOf("Goal! Cue the bubbles!", "Sip, sip, hooray!", "Fin-tastic finish!")
-        BowlFish.BETTA -> listOf("Goal met. Bravo!", "A toast to you!", "A flawless finish.")
-        BowlFish.PUFFERFISH -> listOf("GOAL! I might burst!", "I’m puffed with pride!", "Round of applause!")
-        BowlFish.AXOLOTL -> listOf("Goal met. Nap time?", "Let’s chill a bit.", "Cozy victory!")
-        BowlFish.JELLYFISH -> listOf("Goal met. Let’s float.", "You’re glowing.", "Rest in the ripples.")
-        BowlFish.OCTOPUS -> listOf("Goal! Eight thumbs up!", "All arms applaud!", "Ink-credible finish!")
-    }
-
     val percent = waterMl * 100 / goalMl
-    if (percent >= 75) return when (this) {
-        BowlFish.GOLDFISH -> listOf("$remaining ml to go, pal!", "We’re so close!", "I’m rooting for you!")
-        BowlFish.CLOWNFISH -> listOf("$remaining ml to the fin-ish!", "Sea the finish line?", "Almost fin-ished!")
-        BowlFish.BETTA -> listOf("$remaining ml left. Exquisite.", "A grand finale awaits.", "Such finesse!")
-        BowlFish.PUFFERFISH -> listOf("Just $remaining ml left!", "SO close!", "I can barely wait!")
-        BowlFish.AXOLOTL -> listOf("$remaining ml left. No rush.", "Almost there, friend.", "Take your time.")
-        BowlFish.JELLYFISH -> listOf("$remaining ml to the shore.", "Drifting closer…", "Easy does it.")
-        BowlFish.OCTOPUS -> listOf("$remaining ml left. I counted!", "All arms on deck!", "Goal within reach!")
+    val messages = if (remaining <= 0) when (this) {
+        BowlFish.GOLDFISH -> R.array.message_goldfish_goal
+        BowlFish.CLOWNFISH -> R.array.message_clownfish_goal
+        BowlFish.BETTA -> R.array.message_betta_goal
+        BowlFish.PUFFERFISH -> R.array.message_pufferfish_goal
+        BowlFish.AXOLOTL -> R.array.message_axolotl_goal
+        BowlFish.JELLYFISH -> R.array.message_jellyfish_goal
+        BowlFish.OCTOPUS -> R.array.message_octopus_goal
+    } else if (percent >= 75) when (this) {
+        BowlFish.GOLDFISH -> R.array.message_goldfish_close
+        BowlFish.CLOWNFISH -> R.array.message_clownfish_close
+        BowlFish.BETTA -> R.array.message_betta_close
+        BowlFish.PUFFERFISH -> R.array.message_pufferfish_close
+        BowlFish.AXOLOTL -> R.array.message_axolotl_close
+        BowlFish.JELLYFISH -> R.array.message_jellyfish_close
+        BowlFish.OCTOPUS -> R.array.message_octopus_close
+    } else when (this) {
+        BowlFish.GOLDFISH -> R.array.message_goldfish_progress
+        BowlFish.CLOWNFISH -> R.array.message_clownfish_progress
+        BowlFish.BETTA -> R.array.message_betta_progress
+        BowlFish.PUFFERFISH -> R.array.message_pufferfish_progress
+        BowlFish.AXOLOTL -> R.array.message_axolotl_progress
+        BowlFish.JELLYFISH -> R.array.message_jellyfish_progress
+        BowlFish.OCTOPUS -> R.array.message_octopus_progress
     }
-
-    return when (this) {
-        BowlFish.GOLDFISH -> listOf("$percent%! Look at us go!", "Sip buddies!", "You made my day!")
-        BowlFish.CLOWNFISH -> listOf("$percent%? Holy mackerel!", "Water you up to?", "Making a splash!")
-        BowlFish.BETTA -> listOf("$percent%. Simply splendid.", "Impeccable taste.", "A graceful pace.")
-        BowlFish.PUFFERFISH -> listOf("$percent% already?!", "Tiny sip, BIG win!", "You’re a big deal!")
-        BowlFish.AXOLOTL -> listOf("$percent% and cozy.", "Small sips count.", "I saved you a spot.")
-        BowlFish.JELLYFISH -> listOf("$percent%. Go with the flow.", "Breathe in. Float.", "One ripple at a time.")
-        BowlFish.OCTOPUS -> listOf("$percent%! High eight!", "You’ve got a grip!", "I’d lend you a hand.")
+    return androidx.compose.ui.res.stringArrayResource(messages).map {
+        it.format(if (percent >= 75) remaining else percent)
     }
 }
 
@@ -76,8 +77,8 @@ internal fun FishMessage(
     if (!enabled) return
     var message by remember(species, waterMl, goalMl) { mutableStateOf("") }
     var visible by remember(species, waterMl, goalMl) { mutableStateOf(false) }
-    LaunchedEffect(species, waterMl, goalMl) {
-        val encouragements = species.encouragements(waterMl, goalMl)
+    val encouragements = species.encouragements(waterMl, goalMl)
+    LaunchedEffect(species, waterMl, goalMl, encouragements) {
         // Lead with the current milestone, then rotate through the fish's other lines.
         delay(if (waterMl >= goalMl) 1300L else Random.nextLong(3500, 6500))
         while (isActive) {

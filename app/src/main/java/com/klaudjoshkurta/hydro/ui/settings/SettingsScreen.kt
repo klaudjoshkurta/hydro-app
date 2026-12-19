@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.settings
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -44,13 +45,13 @@ internal fun SettingsScreen(
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Settings") },
+                    title = { Text(stringResource(R.string.settings)) },
                     navigationIcon = {
                         IconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.background),
@@ -77,7 +78,7 @@ internal fun SettingsScreen(
                     ) {
                         StickerImage(R.drawable.container_water_bottle_500ml_17oz, null, 96.dp)
                         Column(Modifier.weight(1f)) {
-                            Text("Daily goal", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.daily_goal), style = MaterialTheme.typography.titleMedium)
                             Text("$goalMl ml", style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold, color = colors.primary)
                         }
@@ -85,7 +86,7 @@ internal fun SettingsScreen(
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Appearance", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.appearance), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Surface(shape = RoundedCornerShape(32.dp), color = colors.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().selectableGroup().padding(4.dp)) {
                             ThemeMode.entries.forEach { mode ->
@@ -102,7 +103,11 @@ internal fun SettingsScreen(
                                         }.heightIn(min = 48.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(mode.name, style = MaterialTheme.typography.labelLarge)
+                                        Text(stringResource(when (mode) {
+                                    ThemeMode.System -> R.string.theme_system
+                                    ThemeMode.Light -> R.string.theme_light
+                                    ThemeMode.Dark -> R.string.theme_dark
+                                }), style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                             }
@@ -110,15 +115,15 @@ internal fun SettingsScreen(
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Feedback", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.feedback), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerLow) {
                         Column {
-                            SettingSwitch("Fish messages", "Show encouraging messages in the fishbowl.", fishMessages) {
+                            SettingSwitch(stringResource(R.string.fish_messages), stringResource(R.string.fish_messages_detail), fishMessages) {
                                 tap()
                                 onFishMessagesChange(it)
                             }
                             HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = colors.outlineVariant)
-                            SettingSwitch("Haptic feedback", "Feel a light vibration when you tap.", haptics) {
+                            SettingSwitch(stringResource(R.string.haptics), stringResource(R.string.haptics_detail), haptics) {
                                 tap()
                                 onHapticsChange(it)
                             }

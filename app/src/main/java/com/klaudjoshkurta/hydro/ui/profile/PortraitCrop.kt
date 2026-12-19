@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -64,11 +66,13 @@ internal class PortraitCrop(private val source: Bitmap) {
 
 @Composable
 internal fun CropControls(crop: PortraitCrop) {
-    Text("Pinch to zoom and drag to reposition.", style = MaterialTheme.typography.bodyMedium)
+    val photoZoomLabel = stringResource(R.string.photo_zoom)
+    val cropPreviewLabel = stringResource(R.string.crop_preview)
+    Text(stringResource(R.string.crop_help), style = MaterialTheme.typography.bodyMedium)
     Canvas(
         Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f)
             .clip(CircleShape)
-            .semantics { contentDescription = "Photo crop preview" }
+            .semantics { contentDescription = cropPreviewLabel }
             .pointerInput(crop) {
                 detectTransformGestures { centroid, pan, scale, _ ->
                     val width = size.width.toFloat()
@@ -91,8 +95,8 @@ internal fun CropControls(crop: PortraitCrop) {
             onValueChange = { crop.transform(it) },
             valueRange = 1f..4f,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
-                .semantics { contentDescription = "Photo zoom" },
+                .semantics { contentDescription = photoZoomLabel },
         )
-        TextButton(onClick = crop::reset) { Text("Reset") }
+        TextButton(onClick = crop::reset) { Text(stringResource(R.string.reset)) }
     }
 }

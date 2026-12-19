@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.about
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -35,14 +36,14 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("About Hydro") },
+                title = { Text(stringResource(R.string.about)) },
                 navigationIcon = {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
                         IconButton(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onNavigateBack()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+                            Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
                         }
                     }
                 },
@@ -58,11 +59,11 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
             StickerImage(R.drawable.fish_goldfish, null, 148.dp)
             Text("Hydro", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = colors.primary)
             if (!version.isNullOrBlank()) {
-                Text("Version $version", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                "Hydro turns your daily water goal into a fishbowl that fills with every drink you log.",
+                stringResource(R.string.about_intro),
                 modifier = Modifier.padding(horizontal = 12.dp),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
@@ -72,18 +73,18 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 Column(Modifier.padding(vertical = 8.dp)) {
                     FeatureRow(
                         R.drawable.container_glass_250ml_8oz,
-                        "Log a drink",
-                        "Tap + to choose a container or enter a custom amount.",
+                        stringResource(R.string.log_drink),
+                        stringResource(R.string.log_drink_detail),
                     )
                     FeatureRow(
                         R.drawable.menu_settings,
-                        "Set your goal",
-                        "Tap the daily goal above the bowl to change it.",
+                        stringResource(R.string.set_goal),
+                        stringResource(R.string.set_goal_detail),
                     )
                     FeatureRow(
                         R.drawable.menu_water_drinking_achievements,
-                        "Explore the badges",
-                        "Open Achievements to see the streak needed for each badge.",
+                        stringResource(R.string.explore_badges),
+                        stringResource(R.string.explore_badges_detail),
                     )
                 }
             }

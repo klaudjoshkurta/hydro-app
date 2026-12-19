@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -97,6 +99,7 @@ internal fun AnimatedFishbowl(
         )
     }
     val fish = artwork.fish.getValue(selectedFish)
+    val fishName = selectedFish.displayName()
     BoxWithConstraints(modifier) {
         Image(artwork.bowl, null, Modifier.matchParentSize())
         // Isolate the water so its transparent plant, stones and highlights mask the ripple too.
@@ -174,12 +177,12 @@ internal fun AnimatedFishbowl(
                         )
                     }
                     .size(72.dp, 56.dp)
-                    .semantics { contentDescription = selectedFish.displayName() }
+                    .semantics { contentDescription = fishName }
                     .clickable(
                         interactionSource = null,
                         indication = null,
                         role = Role.Button,
-                        onClickLabel = "Choose fish",
+                        onClickLabel = stringResource(R.string.choose_fish),
                         onClick = onFishClick,
                     ),
             )

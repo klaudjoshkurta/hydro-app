@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.customamount
 
+import androidx.compose.ui.res.stringResource
+import com.klaudjoshkurta.hydro.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
@@ -28,8 +30,8 @@ fun CustomAmountScreen(
     onConfirm: (amountMl: Int) -> Unit,
 ) {
     AmountEntryScreen(
-        title = "Custom amount",
-        confirmLabel = "Add water",
+        title = stringResource(R.string.custom_amount),
+        confirmLabel = stringResource(R.string.add_water),
         suffix = if (unit == WaterUnit.ML) "ml" else "oz",
         initialAmount = 0,
         range = 1..5000,
@@ -53,11 +55,12 @@ internal fun AmountEntryScreen(
     var replaceOnDigit by rememberSaveable { mutableStateOf(initialAmount != 0) }
     val valid = amount in range
     val error = when {
-        amount > range.last -> "Maximum ${range.last} $suffix"
-        amount < range.first && range.first > 1 -> "Minimum ${range.first} $suffix"
+        amount > range.last -> stringResource(R.string.maximum, range.last, suffix)
+        amount < range.first && range.first > 1 -> stringResource(R.string.minimum, range.first, suffix)
         else -> null
     }
     val colors = MaterialTheme.colorScheme
+    val backLabel = stringResource(R.string.back)
 
     Scaffold { padding ->
         BoxWithConstraints(
@@ -80,7 +83,7 @@ internal fun AmountEntryScreen(
                         Text(
                             "←",
                             style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.clearAndSetSemantics { contentDescription = "Back" },
+                            modifier = Modifier.clearAndSetSemantics { contentDescription = backLabel },
                         )
                     }
                     Text(title, modifier = Modifier.padding(horizontal = 48.dp), style = MaterialTheme.typography.titleLarge)

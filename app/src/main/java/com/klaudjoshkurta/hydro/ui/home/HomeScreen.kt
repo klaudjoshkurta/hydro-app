@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
@@ -138,7 +139,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_calendar_heart),
-                                contentDescription = "Water history"
+                                contentDescription = stringResource(R.string.history)
                             )
                         }
                         IconButton(
@@ -150,7 +151,7 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_menu),
-                                contentDescription = "Menu"
+                                contentDescription = stringResource(R.string.menu)
                             )
                         }
                     }
@@ -217,7 +218,7 @@ fun HomeScreen(
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.ic_plus),
-                            contentDescription = "Add water",
+                            contentDescription = stringResource(R.string.add_water),
                             modifier = Modifier.size(20.dp),
                         )
                     }
