@@ -78,7 +78,8 @@ fun ContainerCarouselContent(
                             val signedOffset = pagerState.getOffsetDistanceInPages(page)
                                 .coerceIn(-1f, 1f)
                             val pageOffset = signedOffset.absoluteValue
-                            rotationZ = signedOffset * 7f
+                            rotationZ = signedOffset * 11f
+                            translationY = 12.dp.toPx() * pageOffset * pageOffset
                             val scale = lerp(1f, 0.71f, pageOffset)
                             scaleX = scale
                             scaleY = scale
