@@ -1,32 +1,225 @@
 package com.klaudjoshkurta.hydro.ui.onboarding
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.klaudjoshkurta.hydro.R
+import com.klaudjoshkurta.hydro.domain.model.BowlFish
+import com.klaudjoshkurta.hydro.ui.home.FishbowlArtwork
+import com.klaudjoshkurta.hydro.ui.home.components.AnimatedFishbowl
+import com.klaudjoshkurta.hydro.ui.home.components.FishPickerSheet
+import com.klaudjoshkurta.hydro.ui.home.components.displayName
+import com.klaudjoshkurta.hydro.ui.home.components.rememberIntakeAnimation
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.text.AnnotatedString
+import com.klaudjoshkurta.hydro.domain.model.UserProfile
+import com.klaudjoshkurta.hydro.ui.customamount.AmountEntryScreen
+import com.klaudjoshkurta.hydro.ui.home.components.CarouselEntry
+import com.klaudjoshkurta.hydro.ui.home.components.FishStickerScale
+import com.klaudjoshkurta.hydro.ui.home.components.StickerCarousel
+import com.klaudjoshkurta.hydro.ui.profile.AvatarColor
+import com.klaudjoshkurta.hydro.ui.profile.AvatarEditor
+import com.klaudjoshkurta.hydro.ui.profile.AvatarState
+import com.klaudjoshkurta.hydro.ui.profile.ProfilePhoto
+import androidx.lifecycle.viewmodel.compose.viewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OnboardingScreen(
-    onOnboardingComplete: () -> Unit,
+internal fun OnboardingScreen(
+    fishbowl: FishbowlArtwork?,
+    fishStickers: List<ImageBitmap>?,
+    goalMl: Int,
+    onOnboardingComplete: (String, Int, BowlFish, ProfilePhoto?) -> Unit,
 ) {
-    Scaffold { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("Onboarding")
-            Button(onClick = onOnboardingComplete) {
-                Text("Continue to Home")
+    val avatar = viewModel { AvatarState() }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var goal by rememberSaveable { mutableIntStateOf(goalMl) }
+    var fish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val holder = rememberSaveableStateHolder()
+    val feedback = LocalHapticFeedback.current
+    val focus = LocalFocusManager.current
+    fun tap() {
+        focus.clearFocus()
+        feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+    }
+    fun navigate(page: Int) {
+        tap()
+        step = page
+    }
+    BackHandler(enabled = step > 0 || picking) {
+        if (picking) picking = false else navigate(step - 1)
+    }
+    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+        Crossfade(step, label = "Onboarding step") { page ->
+            holder.SaveableStateProvider(page) {
+                if (page == 2) {
+                    AmountEntryScreen(
+                        title = "Daily goal",
+                        confirmLabel = "Continue",
+                        suffix = "ml",
+                        initialAmount = goal,
+                        range = UserProfile.MIN_DAILY_GOAL_ML..UserProfile.MAX_DAILY_GOAL_ML,
+                        onNavigateBack = { navigate(1) },
+                        onConfirm = {
+                            goal = it
+                            navigate(3)
+                        },
+                        header = {
+                            StepHeader(page) { navigate(1) }
+                            Heading("Set your daily goal")
+                        },
+                    )
+                } else {
+                    Scaffold(modifier = Modifier.imePadding()) { padding ->
+                        Column(
+                            Modifier.fillMaxSize().padding(padding).padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            if (page == 0) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.End) {
+                                    TextButton(onClick = {
+                                        tap()
+                                        onOnboardingComplete(name.trim(), goal, fish, avatar.photo)
+                                    }) { Text("Skip") }
+                                }
+                            } else {
+                                Box(Modifier.padding(horizontal = 20.dp)) {
+                                    StepHeader(page) { navigate(page - 1) }
+                                }
+                            }
+                            if (page == 3) {
+                                Heading("Choose your fish")
+                                Text("Your fish appears halfway to your goal.",
+                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                                    textAlign = TextAlign.Center)
+                                val pager = rememberPagerState(initialPage = fish.ordinal) { BowlFish.entries.size }
+                                LaunchedEffect(pager.settledPage) { fish = BowlFish.entries[pager.settledPage] }
+                                if (fishStickers == null) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                } else {
+                                    val entries = remember(fishStickers) {
+                                        BowlFish.entries.mapIndexed { index, species ->
+                                            CarouselEntry(fishStickers[index], AnnotatedString(species.displayName()), FishStickerScale)
+                                        }
+                                    }
+                                    Box(Modifier.weight(1f).padding(top = 20.dp)) {
+                                        StickerCarousel(
+                                            entries = entries,
+                                            pagerState = pager,
+                                            confirmLabel = "Start tracking",
+                                            showConfirmText = true,
+                                            onConfirm = { onOnboardingComplete(name.trim(), goal, BowlFish.entries[it], avatar.photo) },
+                                        )
+                                    }
+                                }
+                            } else {
+                                Column(
+                                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    if (page == 0) {
+                                        Box(Modifier.sizeIn(maxWidth = 340.dp).aspectRatio(1f)) {
+                                            if (fishbowl != null) {
+                                                AnimatedFishbowl(
+                                                    artwork = fishbowl,
+                                                    selectedFish = fish,
+                                                    onFishClick = {
+                                                        tap()
+                                                        picking = true
+                                                    },
+                                                    waterMl = 800,
+                                                    goalMl = 1000,
+                                                    animation = rememberIntakeAnimation(800),
+                                                    showMessages = false,
+                                                    modifier = Modifier.matchParentSize(),
+                                                )
+                                            }
+                                        }
+                                        Heading("Welcome to Hydro")
+                                        Text(
+                                            "Log a drink to fill your bowl. At halfway to your daily goal, your fish swims in.",
+                                            modifier = Modifier.padding(top = 12.dp),
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    } else {
+                                        AvatarEditor(name, AvatarColor.Lavender, avatar)
+                                        Spacer(Modifier.height(24.dp))
+                                        Heading("What’s your name?")
+                                        Text("Use a photo sticker or keep your initials.",
+                                            modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
+                                        OutlinedTextField(
+                                            value = name,
+                                            onValueChange = { name = it },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                            label = { Text("Display name (optional)") },
+                                            singleLine = true,
+                                            shape = MaterialTheme.shapes.large,
+                                            keyboardOptions = KeyboardOptions(
+                                                capitalization = KeyboardCapitalization.Words,
+                                                imeAction = ImeAction.Done,
+                                            ),
+                                        )
+                                    }
+                                }
+                                Button(
+                                    modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
+                                    onClick = { navigate(page + 1) },
+                                ) {
+                                    Text(if (page == 0) "Get started" else "Continue", style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
+        if (picking && fishStickers != null) {
+            FishPickerSheet(fishStickers, fish, onSelect = { fish = it }, onDismiss = { picking = false })
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+}
+
+@Composable
+private fun StepHeader(step: Int, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        IconButton(onClick = onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_right), "Back", Modifier.rotate(180f))
+        }
+        LinearProgressIndicator(progress = { step / 3f }, modifier = Modifier.weight(1f))
+        Text("Step $step of 3", style = MaterialTheme.typography.labelLarge)
     }
 }

@@ -47,6 +47,7 @@ internal fun AmountEntryScreen(
     range: IntRange,
     onNavigateBack: () -> Unit,
     onConfirm: (Int) -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     var amount by rememberSaveable { mutableIntStateOf(initialAmount) }
     var replaceOnDigit by rememberSaveable { mutableStateOf(initialAmount != 0) }
@@ -74,7 +75,7 @@ internal fun AmountEntryScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (header != null) header() else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     IconButton(onClick = onNavigateBack, modifier = Modifier.align(Alignment.CenterStart)) {
                         Text(
                             "←",

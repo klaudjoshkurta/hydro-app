@@ -16,11 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -38,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
+import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.ui.home.components.AddWaterBottomSheet
 import com.klaudjoshkurta.hydro.ui.home.components.AnimatedFishbowl
@@ -88,32 +95,72 @@ internal fun rememberFishbowlSticker(): FishbowlArtwork? {
     }.value
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     fishbowl: FishbowlArtwork?,
     waterMl: Int,
     goalMl: Int,
     onEditGoal: () -> Unit,
-    onAddWater: (Int) -> Unit,
+    onAddWater: (DrinkContainer) -> Unit,
     stickers: List<ImageBitmap>?,
     fishStickers: List<ImageBitmap>?,
     showAddSheet: Boolean,
     sheetVisible: Boolean,
     onShowAddSheet: (Boolean) -> Unit,
     onCustomAmount: (WaterUnit) -> Unit,
-    onNavigateToProfile: () -> Unit,
-    onNavigateToSettings: () -> Unit,
+    onNavigateToMenu: () -> Unit,
+    onNavigateToHistory: () -> Unit,
+    fishMessagesEnabled: Boolean,
+    selectedFish: BowlFish,
+    onFishSelected: (BowlFish) -> Unit,
 ) {
     val unit = WaterUnit.ML
     val animation = rememberIntakeAnimation(waterMl)
     val haptics = LocalHapticFeedback.current
-    var selectedFish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
     var pickingFish by rememberSaveable { mutableStateOf(false) }
     val waiting = showAddSheet && stickers == null
     BackHandler(enabled = waiting) { onShowAddSheet(false) }
     BackHandler(enabled = pickingFish && fishStickers == null) { pickingFish = false }
 
-    Scaffold { innerPadding ->
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {},
+                actions = {
+                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                onNavigateToHistory()
+                            },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_calendar_heart),
+                                contentDescription = "Water history"
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                onNavigateToMenu()
+                            },
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_menu),
+                                contentDescription = "Menu"
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -140,7 +187,7 @@ fun HomeScreen(
                                 haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 pickingFish = true
                             },
-                            showMessages = !showAddSheet && !pickingFish && sheetVisible,
+                            showMessages = fishMessagesEnabled && !showAddSheet && !pickingFish && sheetVisible,
                             waterMl = waterMl,
                             goalMl = goalMl,
                             animation = animation,
@@ -182,7 +229,7 @@ fun HomeScreen(
             FishPickerSheet(
                 stickers = fishStickers,
                 selected = selectedFish,
-                onSelect = { selectedFish = it },
+                onSelect = onFishSelected,
                 onDismiss = { pickingFish = false },
             )
         } else if (showAddSheet && stickers != null) {
@@ -191,7 +238,7 @@ fun HomeScreen(
                 unit = unit,
                 visible = sheetVisible,
                 onDismiss = { onShowAddSheet(false) },
-                onSelectContainer = { onAddWater(it.amountMl) },
+                onSelectContainer = onAddWater,
                 onCustomClick = { onCustomAmount(unit) },
             )
         }

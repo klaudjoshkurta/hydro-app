@@ -49,6 +49,7 @@ internal fun StickerCarousel(
     pagerState: PagerState,
     confirmLabel: String,
     onConfirm: (Int) -> Unit,
+    showConfirmText: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val editorPage = entries.indexOfFirst { it.opensEditor }
@@ -118,7 +119,14 @@ internal fun StickerCarousel(
             }
         }
 
-        Button(
+        if (showConfirmText) {
+            Button(
+                modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
+                onClick = { activate(pagerState.currentPage) },
+            ) {
+                Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
+            }
+        } else Button(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .width(100.dp)

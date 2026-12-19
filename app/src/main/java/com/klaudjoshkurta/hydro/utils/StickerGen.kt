@@ -230,6 +230,23 @@ private fun createStickerBitmap(
         }
     }
 
+    val result = renderStickerBitmap(source, pad, outlinePx, outlineColorArgb, shadowBlurPx,
+        shadowOffsetXPx, shadowOffsetYPx, shadowColorArgb)
+    // Drawable.toBitmap can return the bitmap owned by the resource cache.
+    if (source !== (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) source.recycle()
+    return result
+}
+
+internal fun renderStickerBitmap(
+    source: Bitmap,
+    pad: Int,
+    outlinePx: Float,
+    outlineColorArgb: Int,
+    shadowBlurPx: Float,
+    shadowOffsetXPx: Float,
+    shadowOffsetYPx: Float,
+    shadowColorArgb: Int,
+): Bitmap {
     val outW = source.width + pad * 2
     val outH = source.height + pad * 2
 
@@ -280,7 +297,5 @@ private fun createStickerBitmap(
     )
 
     outlineBitmap.recycle()
-    // Drawable.toBitmap can return the bitmap owned by the resource cache.
-    if (source !== (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) source.recycle()
     return result
 }

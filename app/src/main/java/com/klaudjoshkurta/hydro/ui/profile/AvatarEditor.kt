@@ -1,0 +1,214 @@
+package com.klaudjoshkurta.hydro.ui.profile
+
+import android.app.Application
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.klaudjoshkurta.hydro.utils.selfieSticker
+import com.klaudjoshkurta.hydro.utils.decodePortrait
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+// Keep bitmaps in memory across configuration changes, never in the saved-state Bundle.
+internal class ProfilePhoto(val sticker: ImageBitmap, private val frame: PortraitCrop) {
+    fun editCrop() = frame.copyForEditing()
+}
+
+internal class AvatarState(initial: ProfilePhoto? = null) : ViewModel() {
+    var photo by mutableStateOf(initial)
+    var preview by mutableStateOf<ImageBitmap?>(null)
+    var error by mutableStateOf<String?>(null)
+    var loading by mutableStateOf(false)
+    var crop by mutableStateOf<PortraitCrop?>(null)
+
+    fun load(app: Application, uri: Uri, capture: File? = null) {
+        loading = true
+        error = null
+        viewModelScope.launch {
+            try {
+                crop = withContext(Dispatchers.IO) {
+                    PortraitCrop(decodePortrait(app.contentResolver, uri))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = "Couldn’t open this photo. Try another one."
+            } finally {
+                capture?.delete()
+                loading = false
+            }
+        }
+    }
+
+    fun createSticker() {
+        val frame = crop ?: return
+        loading = true
+        error = null
+        viewModelScope.launch {
+            try {
+                preview = withContext(Dispatchers.Default) { selfieSticker(frame.bitmap()) }
+                if (preview == null) error = "No person found. Try a closer photo with good lighting."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = "Couldn’t create a sticker. Try another photo."
+            } finally {
+                loading = false
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) {
+    val context = LocalContext.current
+    val app = context.applicationContext as Application
+    val feedback = LocalHapticFeedback.current
+    val focus = LocalFocusManager.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    var captureName by rememberSaveable { mutableStateOf<String?>(null) }
+    val directory = File(context.cacheDir, "selfies")
+    fun uri(file: File) = FileProvider.getUriForFile(context, "${context.packageName}.selfies", file)
+    fun tap() = feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+    fun dismiss() {
+        if (state.loading) return
+        state.preview = null
+        state.crop = null
+        state.error = null
+        open = false
+    }
+    val camera = rememberLauncherForActivityResult(TakePicture()) { success ->
+        val file = captureName?.let { File(directory, it) }
+        captureName = null
+        if (success && file != null) state.load(app, uri(file), file) else file?.delete()
+    }
+    val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { photo ->
+        if (photo != null) state.load(app, photo)
+    }
+    fun takePhoto() {
+        tap()
+        try {
+            directory.mkdirs()
+            val file = File.createTempFile("capture-", ".jpg", directory)
+            captureName = file.name
+            camera.launch(uri(file))
+        } catch (_: Exception) {
+            captureName?.let { File(directory, it).delete() }
+            captureName = null
+            state.error = "Camera unavailable. Choose a photo instead."
+        }
+    }
+    Column(
+        Modifier.clickable(role = Role.Button) {
+            tap()
+            focus.clearFocus()
+            open = true
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ProfileAvatar(name, color, state.photo?.sticker)
+        Spacer(Modifier.height(8.dp))
+        Text(if (state.photo == null) "Add photo" else "Change photo",
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    }
+    if (!open) return
+    ModalBottomSheet(
+        onDismissRequest = ::dismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetGesturesEnabled = !state.loading && state.crop == null,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val preview = state.preview
+            val crop = state.crop
+            Text(if (crop != null && preview == null) "Frame your photo" else "Profile sticker",
+                style = MaterialTheme.typography.headlineSmall)
+            when {
+                state.loading -> {
+                    CircularProgressIndicator()
+                    Text(if (crop == null) "Opening photo…" else "Creating your sticker…")
+                }
+                preview != null && crop != null -> {
+                    Image(preview, "Sticker preview", Modifier.size(240.dp))
+                    Button(onClick = {
+                        tap()
+                        state.photo = ProfilePhoto(preview, crop)
+                        dismiss()
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use sticker") }
+                    TextButton(onClick = {
+                        tap()
+                        state.preview = null
+                    }) { Text("Adjust photo") }
+                }
+                crop != null -> {
+                    CropControls(crop)
+                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Button(onClick = {
+                        tap()
+                        state.createSticker()
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Create sticker") }
+                    TextButton(onClick = {
+                        tap()
+                        state.crop = null
+                        state.error = null
+                    }) { Text("Retake or choose another") }
+                }
+                else -> {
+                    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Text("Background removal happens on this device.", style = MaterialTheme.typography.bodyMedium)
+                    state.photo?.let { photo ->
+                        Button(onClick = {
+                            tap()
+                            state.error = null
+                            state.crop = photo.editCrop()
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Adjust crop") }
+                    }
+                    Button(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth()) { Text("Take a selfie") }
+                    OutlinedButton(onClick = {
+                        tap()
+                        try {
+                            gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                        } catch (_: Exception) {
+                            state.error = "Couldn’t open the photo picker."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Choose from gallery") }
+                    TextButton(onClick = {
+                        tap()
+                        state.photo = null
+                        dismiss()
+                    }) { Text("Use initials") }
+                }
+            }
+        }
+    }
+}
