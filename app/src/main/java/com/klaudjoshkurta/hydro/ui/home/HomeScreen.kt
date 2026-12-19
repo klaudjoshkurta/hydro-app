@@ -38,7 +38,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
-import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.ui.home.components.AddWaterBottomSheet
 import com.klaudjoshkurta.hydro.ui.home.components.AnimatedFishbowl
@@ -93,6 +92,8 @@ internal fun rememberFishbowlSticker(): FishbowlArtwork? {
 fun HomeScreen(
     fishbowl: FishbowlArtwork?,
     waterMl: Int,
+    goalMl: Int,
+    onEditGoal: () -> Unit,
     onAddWater: (Int) -> Unit,
     stickers: List<ImageBitmap>?,
     fishStickers: List<ImageBitmap>?,
@@ -104,7 +105,6 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
 ) {
     val unit = WaterUnit.ML
-    val goalMl = UserProfile.DEFAULT_DAILY_GOAL_ML
     val animation = rememberIntakeAnimation(waterMl)
     val haptics = LocalHapticFeedback.current
     var selectedFish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
@@ -125,7 +125,10 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                DailyIntakeHeader(animation, waterMl, goalMl, unit)
+                DailyIntakeHeader(animation, waterMl, goalMl, unit) {
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    onEditGoal()
+                }
                 Box(
                     modifier = Modifier.sizeIn(maxWidth = FishbowlSize, maxHeight = FishbowlSize).aspectRatio(1f),
                 ) {

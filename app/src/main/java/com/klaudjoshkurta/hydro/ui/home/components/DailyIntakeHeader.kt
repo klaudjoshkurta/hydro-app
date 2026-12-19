@@ -5,10 +5,14 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +31,14 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
@@ -74,21 +81,53 @@ internal fun rememberIntakeAnimation(totalMl: Int): IntakeAnimation {
 }
 
 @Composable
-internal fun DailyIntakeHeader(animation: IntakeAnimation, totalMl: Int, goalMl: Int, unit: WaterUnit) {
+internal fun DailyIntakeHeader(
+    animation: IntakeAnimation,
+    totalMl: Int,
+    goalMl: Int,
+    unit: WaterUnit,
+    onEditGoal: () -> Unit,
+) {
     val goal = remember(goalMl, unit) { formatWaterAmount(goalMl, unit) }
     val total = remember(totalMl, unit) { formatWaterAmount(totalMl, unit) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(horizontal = 24.dp).clearAndSetSemantics {
-            contentDescription = "Today’s water intake: $total. Daily goal: $goal."
-        },
+        modifier = Modifier.padding(horizontal = 24.dp),
     ) {
-        RollingAmount(animation, totalMl, unit)
-        Text(
-            text = "Daily goal · $goal",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Box(Modifier.clearAndSetSemantics { contentDescription = "Today’s water intake: $total" }) {
+            RollingAmount(animation, totalMl, unit)
+        }
+        Row(
+            modifier = Modifier.clickable(
+                interactionSource = null,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = "Edit daily goal",
+                onClick = onEditGoal,
+            ).padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Daily goal · $goal",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val tint = MaterialTheme.colorScheme.primary
+            Canvas(Modifier.padding(start = 8.dp).size(16.dp)) {
+                rotate(45f) {
+                    val u = size.width / 16f
+                    drawRect(tint, Offset(6f * u, 0f), Size(4f * u, 2f * u))
+                    drawPath(Path().apply {
+                        moveTo(6f * u, 3f * u)
+                        lineTo(10f * u, 3f * u)
+                        lineTo(10f * u, 13f * u)
+                        lineTo(8f * u, 16f * u)
+                        lineTo(6f * u, 13f * u)
+                        close()
+                    }, tint)
+                }
+            }
+        }
     }
 }
 

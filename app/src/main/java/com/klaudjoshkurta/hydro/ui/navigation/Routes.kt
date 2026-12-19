@@ -14,6 +14,9 @@ data object HomeRoute : NavKey
 data class CustomAmountRoute(val unit: WaterUnit) : NavKey
 
 @Serializable
+data object DailyGoalRoute : NavKey
+
+@Serializable
 data object ProfileRoute : NavKey
 
 @Serializable

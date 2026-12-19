@@ -13,7 +13,9 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.ui.customamount.CustomAmountScreen
+import com.klaudjoshkurta.hydro.ui.dailygoal.DailyGoalScreen
 import com.klaudjoshkurta.hydro.ui.home.HomeScreen
 import com.klaudjoshkurta.hydro.ui.home.components.rememberCarouselStickers
 import com.klaudjoshkurta.hydro.ui.home.components.rememberFishStickers
@@ -33,6 +35,7 @@ fun AppNavigation(
     // Give the water picker priority on cold start.
     val fishStickers = if (stickers != null) rememberFishStickers() else null
     var waterMl by rememberSaveable { mutableIntStateOf(0) }
+    var goalMl by rememberSaveable { mutableIntStateOf(UserProfile.DEFAULT_DAILY_GOAL_ML) }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     NavDisplay(
@@ -56,6 +59,8 @@ fun AppNavigation(
                 HomeScreen(
                     fishbowl = fishbowl,
                     waterMl = waterMl,
+                    goalMl = goalMl,
+                    onEditGoal = { backStack.add(DailyGoalRoute) },
                     onAddWater = { waterMl += it },
                     stickers = stickers,
                     fishStickers = fishStickers,
@@ -65,6 +70,16 @@ fun AppNavigation(
                     onCustomAmount = { backStack.add(CustomAmountRoute(it)) },
                     onNavigateToProfile = { backStack.add(ProfileRoute) },
                     onNavigateToSettings = { backStack.add(SettingsRoute) },
+                )
+            }
+            entry<DailyGoalRoute> {
+                DailyGoalScreen(
+                    goalMl = goalMl,
+                    onNavigateBack = { backStack.removeLastOrNull() },
+                    onSave = { updatedGoal ->
+                        goalMl = updatedGoal
+                        backStack.removeLastOrNull()
+                    },
                 )
             }
             entry<CustomAmountRoute> { route ->

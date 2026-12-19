@@ -27,9 +27,35 @@ fun CustomAmountScreen(
     onNavigateBack: () -> Unit,
     onConfirm: (amountMl: Int) -> Unit,
 ) {
-    var amount by rememberSaveable { mutableIntStateOf(0) }
-    val suffix = if (unit == WaterUnit.ML) "ml" else "oz"
-    val valid = amount in 1..5000
+    AmountEntryScreen(
+        title = "Custom amount",
+        confirmLabel = "Add water",
+        suffix = if (unit == WaterUnit.ML) "ml" else "oz",
+        initialAmount = 0,
+        range = 1..5000,
+        onNavigateBack = onNavigateBack,
+        onConfirm = { onConfirm(inputToMl(it, unit)) },
+    )
+}
+
+@Composable
+internal fun AmountEntryScreen(
+    title: String,
+    confirmLabel: String,
+    suffix: String,
+    initialAmount: Int,
+    range: IntRange,
+    onNavigateBack: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var amount by rememberSaveable { mutableIntStateOf(initialAmount) }
+    var replaceOnDigit by rememberSaveable { mutableStateOf(initialAmount != 0) }
+    val valid = amount in range
+    val error = when {
+        amount > range.last -> "Maximum ${range.last} $suffix"
+        amount < range.first && range.first > 1 -> "Minimum ${range.first} $suffix"
+        else -> null
+    }
     val colors = MaterialTheme.colorScheme
 
     Scaffold { padding ->
@@ -56,7 +82,7 @@ fun CustomAmountScreen(
                             modifier = Modifier.clearAndSetSemantics { contentDescription = "Back" },
                         )
                     }
-                    Text("Custom amount", modifier = Modifier.padding(horizontal = 48.dp), style = MaterialTheme.typography.titleLarge)
+                    Text(title, modifier = Modifier.padding(horizontal = 48.dp), style = MaterialTheme.typography.titleLarge)
                 }
                 Column(
                     modifier = Modifier.weight(1f)
@@ -70,30 +96,35 @@ fun CustomAmountScreen(
                         fontSize = 96.sp,
                         lineHeight = 104.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (amount > 5000) colors.error else colors.primary,
+                        color = if (error != null) colors.error else colors.primary,
                         maxLines = 1,
                         autoSize = TextAutoSize.StepBased(32.sp, 96.sp),
                     )
                     Text(
-                        text = if (amount > 5000) "Maximum 5000 $suffix" else suffix,
+                        text = error ?: suffix,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = if (amount > 5000) colors.error else colors.onSurfaceVariant,
+                        color = if (error != null) colors.error else colors.onSurfaceVariant,
                     )
                 }
                 NumericKeypad(keyHeight = keyHeight) { key ->
                     amount = when (key) {
                         "Clear" -> 0
                         "⌫" -> amount / 10
-                        else -> if (amount < 1000) amount * 10 + key.toInt() else amount
+                        else -> when {
+                            replaceOnDigit -> key.toInt()
+                            amount.toString().length < range.last.toString().length -> amount * 10 + key.toInt()
+                            else -> amount
+                        }
                     }
+                    replaceOnDigit = false
                 }
                 Spacer(Modifier.height(20.dp))
                 Button(
-                    onClick = { onConfirm(inputToMl(amount, unit)) },
+                    onClick = { onConfirm(amount) },
                     enabled = valid,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                 ) {
-                    Text("Add water", style = MaterialTheme.typography.titleMedium)
+                    Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
