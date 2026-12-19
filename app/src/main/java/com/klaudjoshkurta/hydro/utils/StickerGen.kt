@@ -134,6 +134,32 @@ private fun Bitmap.visibleBottom(): Int {
     return 0
 }
 
+internal fun renderIconSticker(
+    context: Context,
+    @DrawableRes drawableRes: Int,
+    sizePx: Int,
+    pixelsPerDp: Float,
+    outlineWidthDp: Float = 6f,
+): ImageBitmap {
+    val bitmap = createStickerBitmap(
+        context = context,
+        drawableRes = drawableRes,
+        targetSizePx = sizePx,
+        text = null,
+        textSizePx = 0f,
+        textColorArgb = 0,
+        textSpacingPx = 0,
+        textTypeface = Typeface.DEFAULT,
+        outlinePx = outlineWidthDp * pixelsPerDp,
+        outlineColorArgb = Color.White.toArgb(),
+        shadowBlurPx = 6f * pixelsPerDp,
+        shadowOffsetXPx = 0f,
+        shadowOffsetYPx = 3f * pixelsPerDp,
+        shadowColorArgb = Color.Black.copy(alpha = 0.22f).toArgb(),
+    )
+    return checkNotNull(bitmap).apply { prepareToDraw() }.asImageBitmap()
+}
+
 private fun createStickerBitmap(
     context: Context,
     @DrawableRes drawableRes: Int,
@@ -254,6 +280,7 @@ private fun createStickerBitmap(
     )
 
     outlineBitmap.recycle()
-    source.recycle()
+    // Drawable.toBitmap can return the bitmap owned by the resource cache.
+    if (source !== (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) source.recycle()
     return result
 }

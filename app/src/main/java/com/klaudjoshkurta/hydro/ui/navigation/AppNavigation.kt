@@ -14,6 +14,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.klaudjoshkurta.hydro.ui.customamount.CustomAmountScreen
 import com.klaudjoshkurta.hydro.ui.home.HomeScreen
+import com.klaudjoshkurta.hydro.ui.home.components.rememberCarouselStickers
+import com.klaudjoshkurta.hydro.ui.home.rememberFishbowlSticker
 import com.klaudjoshkurta.hydro.ui.onboarding.OnboardingScreen
 import com.klaudjoshkurta.hydro.ui.profile.ProfileScreen
 import com.klaudjoshkurta.hydro.ui.settings.SettingsScreen
@@ -24,6 +26,8 @@ fun AppNavigation(
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(startDestination)
+    val fishbowl = rememberFishbowlSticker()
+    val stickers = rememberCarouselStickers()
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     NavDisplay(
@@ -45,6 +49,8 @@ fun AppNavigation(
             }
             entry<HomeRoute> {
                 HomeScreen(
+                    fishbowl = fishbowl,
+                    stickers = stickers,
                     showAddSheet = showAddSheet,
                     sheetVisible = backStack.lastOrNull() == HomeRoute,
                     onShowAddSheet = { showAddSheet = it },
