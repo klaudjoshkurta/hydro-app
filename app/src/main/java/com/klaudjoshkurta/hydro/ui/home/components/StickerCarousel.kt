@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -35,33 +34,24 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
-import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
-import com.klaudjoshkurta.hydro.domain.model.WaterUnit
-import com.klaudjoshkurta.hydro.utils.formatWaterAmount
-import com.klaudjoshkurta.hydro.utils.label
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
 @Composable
-fun ContainerCarousel(
-    stickers: List<ImageBitmap>,
-    unit: WaterUnit,
+internal fun StickerCarousel(
+    entries: List<CarouselEntry>,
     pagerState: PagerState,
-    onSelectContainer: (DrinkContainer) -> Unit,
-    onCustomClick: () -> Unit,
+    confirmLabel: String,
+    onConfirm: (Int) -> Unit,
 ) {
-    val containers = DrinkContainer.entries
     val scope = rememberCoroutineScope()
-    val activeContainer = containers.getOrNull(pagerState.currentPage)
+    val editorPage = entries.indexOfFirst { it.opensEditor }
     val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(pagerState, haptics) {
@@ -70,9 +60,9 @@ fun ContainerCarousel(
         }
     }
 
-    val activate: (DrinkContainer?) -> Unit = { container ->
+    val activate: (Int) -> Unit = { page ->
         haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-        if (container == null) onCustomClick() else onSelectContainer(container)
+        onConfirm(page)
     }
 
     Column(
@@ -81,7 +71,7 @@ fun ContainerCarousel(
             .fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CarouselTitle(pagerState, unit)
+        CarouselTitle(pagerState, entries)
 
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -101,13 +91,9 @@ fun ContainerCarousel(
                 modifier = Modifier.fillMaxWidth(),
             ) { page ->
 
-                val container = containers.getOrNull(page)
-
-                ContainerCarouselItem(
-                    sticker = stickers[page],
-                    container = container,
+                StickerCarouselItem(
+                    entry = entries[page],
                     size = stickerSize,
-                    unit = unit,
                     modifier = Modifier
                         .width(pageWidth)
                         .graphicsLayer {
@@ -122,8 +108,8 @@ fun ContainerCarousel(
                             alpha = lerp(1f, 0.45f, pageOffset)
                         },
                     onClick = {
-                        if (container == null || page == pagerState.currentPage) {
-                            activate(container)
+                        if (page == editorPage || page == pagerState.currentPage) {
+                            activate(page)
                         } else {
                             scope.launch { pagerState.animateScrollToPage(page) }
                         }
@@ -137,42 +123,28 @@ fun ContainerCarousel(
                 .padding(horizontal = 24.dp)
                 .width(100.dp)
                 .height(64.dp),
-            onClick = { activate(activeContainer) },
+            onClick = { activate(pagerState.currentPage) },
         ) {
-            CarouselActionIcon(showArrow = activeContainer == null) {
-                1f - pagerState.getOffsetDistanceInPages(containers.size).coerceIn(0f, 1f)
+            CarouselActionIcon(if (pagerState.currentPage == editorPage) "Enter custom amount" else confirmLabel) {
+                if (editorPage < 0) 0f
+                else 1f - pagerState.getOffsetDistanceInPages(editorPage).absoluteValue.coerceAtMost(1f)
             }
         }
     }
 }
 
 @Composable
-private fun CarouselTitle(pagerState: PagerState, unit: WaterUnit) {
-    val containers = DrinkContainer.entries
+private fun CarouselTitle(pagerState: PagerState, entries: List<CarouselEntry>) {
     val current = pagerState.currentPage
-    val amountStyle = SpanStyle(
-        color = MaterialTheme.colorScheme.tertiary,
-        fontWeight = FontWeight.SemiBold,
-    )
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     Box(
         modifier = Modifier.clipToBounds().padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         // Keep both neighbors ready so reversing a drag never swaps the visible text.
-        for (page in maxOf(0, current - 1)..minOf(containers.size, current + 1)) {
-            val container = containers.getOrNull(page)
+        for (page in maxOf(0, current - 1)..minOf(entries.lastIndex, current + 1)) {
             Text(
-                text = buildAnnotatedString {
-                    if (container == null) {
-                        append("Custom amount")
-                    } else {
-                        append("${container.label()} · ")
-                        withStyle(amountStyle) {
-                            append(formatWaterAmount(container.amountMl, unit))
-                        }
-                    }
-                },
+                text = entries[page].title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -191,11 +163,11 @@ private fun CarouselTitle(pagerState: PagerState, unit: WaterUnit) {
 }
 
 @Composable
-private fun CarouselActionIcon(showArrow: Boolean, arrowProgress: () -> Float) {
+private fun CarouselActionIcon(label: String, arrowProgress: () -> Float) {
     val tint = LocalContentColor.current
     Canvas(
         Modifier.size(24.dp).semantics {
-            contentDescription = if (showArrow) "Enter custom amount" else "Add water"
+            contentDescription = label
         },
     ) {
         // Match the 24-unit viewports of ic_check and ic_arrow_right.

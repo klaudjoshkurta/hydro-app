@@ -1,8 +1,14 @@
 package com.klaudjoshkurta.hydro.ui.home
 
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,10 +21,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -26,37 +37,65 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
+import com.klaudjoshkurta.hydro.domain.model.BowlFish
+import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.ui.home.components.AddWaterBottomSheet
+import com.klaudjoshkurta.hydro.ui.home.components.AnimatedFishbowl
+import com.klaudjoshkurta.hydro.ui.home.components.DailyIntakeHeader
+import com.klaudjoshkurta.hydro.ui.home.components.rememberIntakeAnimation
+import com.klaudjoshkurta.hydro.ui.home.components.FishPickerSheet
+import com.klaudjoshkurta.hydro.ui.home.components.artworkRes
 import com.klaudjoshkurta.hydro.ui.home.components.RippleFreeButton
 import com.klaudjoshkurta.hydro.utils.renderIconSticker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.ceil
 
 private val FishbowlSize = 400.dp
 
+data class FishbowlArtwork(
+    val bowl: ImageBitmap,
+    val water: ImageBitmap,
+    val fish: Map<BowlFish, ImageBitmap>,
+)
+
 @Composable
-internal fun rememberFishbowlSticker(): ImageBitmap? {
+internal fun rememberFishbowlSticker(): FishbowlArtwork? {
     val context = LocalContext.current.applicationContext
     val density = LocalDensity.current
     val sizePx = with(density) { FishbowlSize.roundToPx() }
-    return produceState<ImageBitmap?>(null, context, sizePx, density.density) {
+    return produceState<FishbowlArtwork?>(null, context, sizePx, density.density) {
         value = withContext(Dispatchers.Default) {
-            renderIconSticker(
+            val bowl = renderIconSticker(
                 context = context,
                 drawableRes = R.drawable.fishbowl_dry,
                 sizePx = sizePx,
                 pixelsPerDp = density.density,
                 outlineWidthDp = 4f,
             )
+            // Same inset as the sticker's outline, blur and vertical shadow offset.
+            val inset = ceil(13f * density.density).toInt()
+            val side = sizePx - 2 * inset
+            val water = checkNotNull(ContextCompat.getDrawable(context, R.drawable.fishbowl_water))
+                .toBitmap(side, side).asImageBitmap()
+            // Keep the swimming sprites separate from the outlined picker stickers.
+            val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+            val fish = BowlFish.entries.associateWith {
+                BitmapFactory.decodeResource(context.resources, it.artworkRes(), options).asImageBitmap()
+            }
+            FishbowlArtwork(bowl, water, fish)
         }
     }.value
 }
 
 @Composable
 fun HomeScreen(
-    fishbowl: ImageBitmap?,
+    fishbowl: FishbowlArtwork?,
+    waterMl: Int,
+    onAddWater: (Int) -> Unit,
     stickers: List<ImageBitmap>?,
+    fishStickers: List<ImageBitmap>?,
     showAddSheet: Boolean,
     sheetVisible: Boolean,
     onShowAddSheet: (Boolean) -> Unit,
@@ -65,27 +104,51 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
 ) {
     val unit = WaterUnit.ML
+    val goalMl = UserProfile.DEFAULT_DAILY_GOAL_ML
+    val animation = rememberIntakeAnimation(waterMl)
     val haptics = LocalHapticFeedback.current
+    var selectedFish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
+    var pickingFish by rememberSaveable { mutableStateOf(false) }
     val waiting = showAddSheet && stickers == null
     BackHandler(enabled = waiting) { onShowAddSheet(false) }
+    BackHandler(enabled = pickingFish && fishStickers == null) { pickingFish = false }
 
     Scaffold { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentAlignment = Alignment.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (fishbowl != null) {
-                Image(
-                    bitmap = fishbowl,
-                    contentDescription = null,
-                    modifier = Modifier.size(FishbowlSize),
-                )
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                DailyIntakeHeader(animation, waterMl, goalMl, unit)
+                Box(
+                    modifier = Modifier.sizeIn(maxWidth = FishbowlSize, maxHeight = FishbowlSize).aspectRatio(1f),
+                ) {
+                    if (fishbowl != null) {
+                        AnimatedFishbowl(
+                            artwork = fishbowl,
+                            selectedFish = selectedFish,
+                            onFishClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                pickingFish = true
+                            },
+                            showMessages = !showAddSheet && !pickingFish && sheetVisible,
+                            waterMl = waterMl,
+                            goalMl = goalMl,
+                            animation = animation,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                }
             }
 
             Box(
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 RippleFreeButton(
@@ -112,13 +175,20 @@ fun HomeScreen(
             }
         }
 
-        if (showAddSheet && stickers != null) {
+        if (pickingFish && fishStickers != null && sheetVisible) {
+            FishPickerSheet(
+                stickers = fishStickers,
+                selected = selectedFish,
+                onSelect = { selectedFish = it },
+                onDismiss = { pickingFish = false },
+            )
+        } else if (showAddSheet && stickers != null) {
             AddWaterBottomSheet(
                 stickers = stickers,
                 unit = unit,
                 visible = sheetVisible,
                 onDismiss = { onShowAddSheet(false) },
-                onSelectContainer = { /**container -> onAddWater(container.amountMl, container)*/ },
+                onSelectContainer = { onAddWater(it.amountMl) },
                 onCustomClick = { onCustomAmount(unit) },
             )
         }

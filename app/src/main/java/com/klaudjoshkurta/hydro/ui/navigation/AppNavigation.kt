@@ -2,6 +2,7 @@ package com.klaudjoshkurta.hydro.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -15,6 +16,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.klaudjoshkurta.hydro.ui.customamount.CustomAmountScreen
 import com.klaudjoshkurta.hydro.ui.home.HomeScreen
 import com.klaudjoshkurta.hydro.ui.home.components.rememberCarouselStickers
+import com.klaudjoshkurta.hydro.ui.home.components.rememberFishStickers
 import com.klaudjoshkurta.hydro.ui.home.rememberFishbowlSticker
 import com.klaudjoshkurta.hydro.ui.onboarding.OnboardingScreen
 import com.klaudjoshkurta.hydro.ui.profile.ProfileScreen
@@ -28,6 +30,9 @@ fun AppNavigation(
     val backStack = rememberNavBackStack(startDestination)
     val fishbowl = rememberFishbowlSticker()
     val stickers = rememberCarouselStickers()
+    // Give the water picker priority on cold start.
+    val fishStickers = if (stickers != null) rememberFishStickers() else null
+    var waterMl by rememberSaveable { mutableIntStateOf(0) }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     NavDisplay(
@@ -50,7 +55,10 @@ fun AppNavigation(
             entry<HomeRoute> {
                 HomeScreen(
                     fishbowl = fishbowl,
+                    waterMl = waterMl,
+                    onAddWater = { waterMl += it },
                     stickers = stickers,
+                    fishStickers = fishStickers,
                     showAddSheet = showAddSheet,
                     sheetVisible = backStack.lastOrNull() == HomeRoute,
                     onShowAddSheet = { showAddSheet = it },
@@ -63,7 +71,8 @@ fun AppNavigation(
                 CustomAmountScreen(
                     unit = route.unit,
                     onNavigateBack = { backStack.removeLastOrNull() },
-                    onConfirm = { _ ->
+                    onConfirm = { amountMl ->
+                        waterMl += amountMl
                         showAddSheet = false
                         backStack.removeLastOrNull()
                     },

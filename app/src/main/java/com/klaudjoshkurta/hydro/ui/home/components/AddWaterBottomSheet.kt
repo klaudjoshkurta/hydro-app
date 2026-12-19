@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -24,12 +25,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
+import com.klaudjoshkurta.hydro.utils.formatWaterAmount
+import com.klaudjoshkurta.hydro.utils.label
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddWaterBottomSheet(
     stickers: List<ImageBitmap>,
@@ -41,6 +48,34 @@ fun AddWaterBottomSheet(
 ) {
     val pagerState = rememberPagerState { DrinkContainer.entries.size + 1 }
     if (!visible) return
+    val amountStyle = SpanStyle(MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold)
+    val entries = DrinkContainer.entries.mapIndexed { index, container ->
+        CarouselEntry(stickers[index], buildAnnotatedString {
+            append("${container.label()} · ")
+            withStyle(amountStyle) { append(formatWaterAmount(container.amountMl, unit)) }
+        })
+    } + CarouselEntry(stickers.last(), AnnotatedString("Custom amount"), CustomStickerScale, opensEditor = true)
+
+    StickerCarouselSheet(entries, pagerState, "Add water", onDismiss) { page ->
+        val container = DrinkContainer.entries.getOrNull(page)
+        if (container == null) {
+            onCustomClick()
+        } else {
+            onSelectContainer(container)
+            onDismiss()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun StickerCarouselSheet(
+    entries: List<CarouselEntry>,
+    pagerState: PagerState,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -85,17 +120,11 @@ fun AddWaterBottomSheet(
                     .navigationBarsPadding()
                     .padding(bottom = 24.dp),
             ) {
-                ContainerCarousel(
-                    stickers = stickers,
-                    unit = unit,
+                StickerCarousel(
+                    entries = entries,
                     pagerState = pagerState,
-                    onSelectContainer = { container ->
-                        closeThen {
-                            onSelectContainer(container)
-                            onDismiss()
-                        }
-                    },
-                    onCustomClick = { closeThen(onCustomClick) },
+                    confirmLabel = confirmLabel,
+                    onConfirm = { page -> closeThen { onConfirm(page) } },
                 )
             }
         }

@@ -6,31 +6,32 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
-import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
-import com.klaudjoshkurta.hydro.domain.model.WaterUnit
-import com.klaudjoshkurta.hydro.utils.formatWaterAmount
-import com.klaudjoshkurta.hydro.utils.label
+
+internal data class CarouselEntry(
+    val sticker: ImageBitmap,
+    val title: AnnotatedString,
+    val scale: Float = 1f,
+    val opensEditor: Boolean = false,
+)
 
 @Composable
-fun ContainerCarouselItem(
-    sticker: ImageBitmap,
-    container: DrinkContainer?,
+internal fun StickerCarouselItem(
+    entry: CarouselEntry,
     size: Dp,
-    unit: WaterUnit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val imageSize = if (container == null) size * CustomStickerScale else size
     Image(
-        bitmap = sticker,
+        bitmap = entry.sticker,
         modifier = modifier
             .clickable(
                 interactionSource = null,
                 indication = null,
                 onClick = onClick
             )
-            .requiredSize(imageSize),
-        contentDescription = container?.let { "${it.label()}, ${formatWaterAmount(it.amountMl, unit)}" } ?: "Custom amount",
+            .requiredSize(size * entry.scale),
+        contentDescription = entry.title.text,
     )
 }

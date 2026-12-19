@@ -1,0 +1,170 @@
+package com.klaudjoshkurta.hydro.ui.home.components
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import com.klaudjoshkurta.hydro.domain.model.WaterUnit
+import com.klaudjoshkurta.hydro.utils.formatWaterAmount
+import kotlin.math.roundToInt
+
+internal class IntakeAnimation(initialMl: Float = 0f) {
+    var amountMl by mutableFloatStateOf(initialMl)
+        private set
+    var phase by mutableFloatStateOf(0f)
+        private set
+
+    suspend fun update(totalMl: Int) {
+        val start = amountMl
+        if (start == totalMl.toFloat()) return
+        animate(0f, 1f, animationSpec = tween(1200, easing = LinearEasing)) { time, _ ->
+            // Leave the last fifth of the animation for the water to settle.
+            val rise = FastOutSlowInEasing.transform((time / 0.8f).coerceAtMost(1f))
+            amountMl = lerp(start, totalMl.toFloat(), rise)
+            phase = time
+        }
+        amountMl = totalMl.toFloat()
+        phase = 0f
+    }
+}
+
+@Composable
+internal fun rememberIntakeAnimation(totalMl: Int): IntakeAnimation {
+    val animation = rememberSaveable(
+        saver = Saver(save = { it.amountMl }, restore = { IntakeAnimation(it) }),
+    ) { IntakeAnimation() }
+    LaunchedEffect(totalMl) { animation.update(totalMl) }
+    return animation
+}
+
+@Composable
+internal fun DailyIntakeHeader(animation: IntakeAnimation, totalMl: Int, goalMl: Int, unit: WaterUnit) {
+    val goal = remember(goalMl, unit) { formatWaterAmount(goalMl, unit) }
+    val total = remember(totalMl, unit) { formatWaterAmount(totalMl, unit) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(horizontal = 24.dp).clearAndSetSemantics {
+            contentDescription = "Today’s water intake: $total. Daily goal: $goal."
+        },
+    ) {
+        RollingAmount(animation, totalMl, unit)
+        Text(
+            text = "Daily goal · $goal",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterUnit) {
+    // Capture the previous reading once, before the bowl starts its next rise.
+    val startMl = remember(animation, totalMl) { animation.amountMl }
+    val start = formatWaterAmount(startMl.roundToInt(), unit).substringBefore(' ')
+    val formatted = formatWaterAmount(totalMl, unit)
+    val end = formatted.substringBefore(' ')
+    val startValue = start.toInt()
+    val endValue = end.toInt()
+    val measurer = rememberTextMeasurer(cacheSize = 12)
+    val style = MaterialTheme.typography.displayLarge.copy(
+        fontSize = 64.sp,
+        lineHeight = 76.sp,
+        fontFeatureSettings = "tnum",
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    val digits = (0..9).map { measurer.measure(it.toString(), style) }
+    val suffix = measurer.measure(
+        formatted.substringAfter(' '),
+        style.copy(fontSize = 28.sp, lineHeight = 34.sp),
+    )
+    val cellWidth = digits.maxOf { it.size.width }.toFloat()
+    val cellHeight = digits.maxOf { it.size.height }.toFloat()
+    val height = with(LocalDensity.current) { cellHeight.toDp().coerceAtMost(96.dp) }
+    val edgeFade = remember(cellHeight) {
+        Brush.verticalGradient(
+            0f to Color.Transparent, 0.18f to Color.Black,
+            0.82f to Color.Black, 1f to Color.Transparent,
+            endY = cellHeight,
+        )
+    }
+    Canvas(Modifier.fillMaxWidth().height(height).graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+    }) {
+        val progress = if (totalMl > startMl) {
+            ((animation.amountMl - startMl) / (totalMl - startMl)).coerceIn(0f, 1f)
+        } else 1f
+        val gap = cellWidth * 0.18f
+        val expansion = (progress * 3f).coerceAtMost(1f)
+        val width = lerp(start.length.toFloat(), end.length.toFloat(), expansion) * cellWidth
+        val fit = minOf(1f, size.width / (width + gap + suffix.size.width), size.height / cellHeight)
+        scale(fit, pivot = center) {
+            val right = center.x + (width - gap - suffix.size.width) / 2f
+            val top = center.y - cellHeight / 2f
+            drawText(suffix, topLeft = Offset(right + gap, top + digits[0].firstBaseline - suffix.firstBaseline))
+            val left = right - end.length * cellWidth
+            clipRect(left, top, right, top + cellHeight) {
+                var place = 1
+                for (i in end.indices) {
+                    val old = startValue / place
+                    val next = endValue / place
+                    // A carry can bring the same digit back after one complete turn.
+                    val steps = if (next == old) 0 else (next - old - 1) % 10 + 1
+                    val delay = minOf(i, 4) * 0.035f
+                    val fraction = ((progress - delay) / 0.86f).coerceIn(0f, 1f)
+                    val position = (old % 10) + steps * fraction
+                    val digit = position.toInt()
+                    val alpha = if (i >= start.length) expansion else 1f
+                    translate(right - (i + 1) * cellWidth, top - (position - digit) * cellHeight) {
+                        drawText(digits[digit % 10], topLeft = Offset.Zero, alpha = alpha)
+                        if (position > digit) {
+                            drawText(digits[(digit + 1) % 10], topLeft = Offset(0f, cellHeight), alpha = alpha)
+                        }
+                    }
+                    place *= 10
+                }
+                if (progress < 1f) {
+                    translate(left, top) {
+                        drawRect(edgeFade, size = Size(right - left, cellHeight), blendMode = BlendMode.DstIn)
+                    }
+                }
+            }
+        }
+    }
+}
