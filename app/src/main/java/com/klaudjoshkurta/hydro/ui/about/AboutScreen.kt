@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.about
 
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
@@ -39,7 +40,7 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 title = { Text(stringResource(R.string.about)) },
                 navigationIcon = {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onNavigateBack()
                         }) {

@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.requiredSize
@@ -28,7 +29,7 @@ internal fun StickerCarouselItem(
         modifier = modifier
             .clickable(
                 interactionSource = null,
-                indication = null,
+                indication = PressBounce,
                 onClick = onClick
             )
             .requiredSize(size * entry.scale),

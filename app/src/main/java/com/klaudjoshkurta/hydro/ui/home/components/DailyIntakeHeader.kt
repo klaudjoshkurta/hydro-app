@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -103,7 +104,7 @@ internal fun DailyIntakeHeader(
         Row(
             modifier = Modifier.clickable(
                 interactionSource = null,
-                indication = null,
+                indication = PressBounce,
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.edit_goal),
                 onClick = onEditGoal,

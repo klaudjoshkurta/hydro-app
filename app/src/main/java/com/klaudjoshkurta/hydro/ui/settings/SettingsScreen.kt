@@ -1,5 +1,9 @@
 package com.klaudjoshkurta.hydro.ui.settings
 
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,7 +51,7 @@ internal fun SettingsScreen(
                 CenterAlignedTopAppBar(
                     title = { Text(stringResource(R.string.settings)) },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
@@ -63,7 +67,10 @@ internal fun SettingsScreen(
                     .verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
+                val goalPress = androidx.compose.runtime.remember { MutableInteractionSource() }
                 Surface(
+                    modifier = Modifier.indication(goalPress, PressBounce),
+                    interactionSource = goalPress,
                     onClick = {
                         tap()
                         onEditGoal()

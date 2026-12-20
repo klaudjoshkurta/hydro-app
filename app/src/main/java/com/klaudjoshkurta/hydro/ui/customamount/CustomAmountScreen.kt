@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.customamount
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.foundation.layout.*
@@ -79,7 +81,7 @@ internal fun AmountEntryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (header != null) header() else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = onNavigateBack, modifier = Modifier.align(Alignment.CenterStart)) {
+                    HydroIconButton(onClick = onNavigateBack, modifier = Modifier.align(Alignment.CenterStart)) {
                         Text(
                             "←",
                             style = MaterialTheme.typography.headlineMedium,
@@ -123,7 +125,7 @@ internal fun AmountEntryScreen(
                     replaceOnDigit = false
                 }
                 Spacer(Modifier.height(20.dp))
-                Button(
+                HydroButton(
                     onClick = { onConfirm(amount) },
                     enabled = valid,
                     modifier = Modifier.fillMaxWidth().height(56.dp),

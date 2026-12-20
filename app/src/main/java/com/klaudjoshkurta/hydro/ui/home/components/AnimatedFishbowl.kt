@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import com.klaudjoshkurta.hydro.utils.stickerPop
+
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.animateFloatAsState
@@ -100,7 +102,7 @@ internal fun AnimatedFishbowl(
     }
     val fish = artwork.fish.getValue(selectedFish)
     val fishName = selectedFish.displayName()
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.stickerPop()) {
         Image(artwork.bowl, null, Modifier.matchParentSize())
         // Isolate the water so its transparent plant, stones and highlights mask the ripple too.
         Canvas(Modifier.matchParentSize().graphicsLayer {

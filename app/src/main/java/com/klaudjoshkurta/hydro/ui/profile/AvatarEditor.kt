@@ -1,5 +1,11 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
+import com.klaudjoshkurta.hydro.ui.components.HydroOutlinedButton
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
+import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
+
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import android.app.Application
@@ -29,6 +35,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.klaudjoshkurta.hydro.utils.selfieSticker
+import com.klaudjoshkurta.hydro.utils.stickerPop
 import com.klaudjoshkurta.hydro.utils.decodePortrait
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,7 +134,7 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
         }
     }
     Column(
-        Modifier.clickable(role = Role.Button) {
+        Modifier.clickable(interactionSource = null, indication = PressBounce, role = Role.Button) {
             tap()
             focus.clearFocus()
             open = true
@@ -140,12 +147,10 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
             color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     }
     if (!open) return
-    ModalBottomSheet(
+    HydroBottomSheet(
         onDismissRequest = ::dismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetGesturesEnabled = !state.loading && state.crop == null,
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
+    ) { closeThen ->
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -161,13 +166,15 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                     Text(if (crop == null) stringResource(R.string.opening_photo) else stringResource(R.string.creating_sticker))
                 }
                 preview != null && crop != null -> {
-                    Image(preview, stringResource(R.string.sticker_preview), Modifier.size(240.dp))
-                    Button(onClick = {
+                    Image(preview, stringResource(R.string.sticker_preview), Modifier.size(240.dp).stickerPop())
+                    HydroButton(onClick = {
                         tap()
-                        state.photo = ProfilePhoto(preview, crop)
-                        dismiss()
+                        closeThen {
+                            state.photo = ProfilePhoto(preview, crop)
+                            dismiss()
+                        }
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.use_sticker)) }
-                    TextButton(onClick = {
+                    HydroTextButton(onClick = {
                         tap()
                         state.preview = null
                     }) { Text(stringResource(R.string.adjust_photo)) }
@@ -175,11 +182,11 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                 crop != null -> {
                     CropControls(crop)
                     state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                    Button(onClick = {
+                    HydroButton(onClick = {
                         tap()
                         state.createSticker()
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_sticker)) }
-                    TextButton(onClick = {
+                    HydroTextButton(onClick = {
                         tap()
                         state.crop = null
                         state.error = null
@@ -189,14 +196,14 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                     state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                     Text(stringResource(R.string.local_processing), style = MaterialTheme.typography.bodyMedium)
                     state.photo?.let { photo ->
-                        Button(onClick = {
+                        HydroButton(onClick = {
                             tap()
                             state.error = null
                             state.crop = photo.editCrop()
                         }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.adjust_crop)) }
                     }
-                    Button(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.take_selfie)) }
-                    OutlinedButton(onClick = {
+                    HydroButton(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.take_selfie)) }
+                    HydroOutlinedButton(onClick = {
                         tap()
                         try {
                             gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
@@ -204,10 +211,12 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                             state.error = R.string.picker_failed
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.choose_gallery)) }
-                    TextButton(onClick = {
+                    HydroTextButton(onClick = {
                         tap()
-                        state.photo = null
-                        dismiss()
+                        closeThen {
+                            state.photo = null
+                            dismiss()
+                        }
                     }) { Text(stringResource(R.string.use_initials)) }
                 }
             }

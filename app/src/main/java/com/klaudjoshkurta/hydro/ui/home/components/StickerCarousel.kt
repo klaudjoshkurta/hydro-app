@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.utils.stickerPop
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.foundation.Canvas
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.Button
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -86,6 +87,8 @@ internal fun StickerCarousel(
             val pageWidth = stickerSize * 0.66f
             val horizontalPadding = ((maxWidth - pageWidth) / 2).coerceAtLeast(0.dp)
 
+            // Share the entrance across pages, including pages composed during a swipe.
+            val entrance = Modifier.stickerPop()
             HorizontalPager(
                 state = pagerState,
                 pageSize = PageSize.Fixed(pageWidth),
@@ -99,6 +102,7 @@ internal fun StickerCarousel(
                     size = stickerSize,
                     modifier = Modifier
                         .width(pageWidth)
+                        .then(entrance)
                         .graphicsLayer {
                             val signedOffset = pagerState.getOffsetDistanceInPages(page)
                                 .coerceIn(-1f, 1f)
@@ -122,13 +126,13 @@ internal fun StickerCarousel(
         }
 
         if (showConfirmText) {
-            Button(
+            HydroButton(
                 modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
                 onClick = { activate(pagerState.currentPage) },
             ) {
                 Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
             }
-        } else Button(
+        } else HydroButton(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .width(100.dp)

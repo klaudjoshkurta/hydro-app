@@ -1,5 +1,8 @@
 package com.klaudjoshkurta.hydro.ui.menu
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -51,7 +54,7 @@ fun MenuScreen(
                 CenterAlignedTopAppBar(
                     title = { Text(stringResource(R.string.menu)) },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
@@ -78,7 +81,7 @@ fun MenuScreen(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = {
+                HydroButton(onClick = {
                     tap()
                     onNavigateToProfile()
                 }) { Text(stringResource(R.string.edit_profile)) }
@@ -109,13 +112,14 @@ fun MenuScreen(
 @Composable
 private fun MenuRow(item: MenuItem, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+        modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = PressBounce, onClick = onClick)
             .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StickerImage(
             drawableRes = item.icon,
+            staggerMillis = item.ordinal * 45,
             contentDescription = null,
             size = 72.dp,
             outlineWidth = 2.dp,

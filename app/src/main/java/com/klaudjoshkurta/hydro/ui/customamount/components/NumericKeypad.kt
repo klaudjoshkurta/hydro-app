@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.customamount.components
 
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.foundation.clickable
@@ -39,7 +40,7 @@ internal fun NumericKeypad(keyHeight: Dp, onKey: (String) -> Unit) {
                             .height(keyHeight)
                             .clickable(
                                 interactionSource = null,
-                                indication = null,
+                                indication = PressBounce,
                                 role = Role.Button,
                             ) {
                                 haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)

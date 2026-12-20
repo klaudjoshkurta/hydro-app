@@ -1,5 +1,9 @@
 package com.klaudjoshkurta.hydro.ui.achievements
 
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
+import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
+
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,7 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -62,7 +66,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                 title = { Text(stringResource(R.string.achievements)) },
                 navigationIcon = {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onNavigateBack()
                         }) {
@@ -116,7 +120,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                     Text(stringResource(R.string.badges_earned, earnedCount, badges.size), color = colors.primary, style = MaterialTheme.typography.labelLarge)
                 }
             }
-            items(badges, key = { it.days }) { badge ->
+            itemsIndexed(badges, key = { _, badge -> badge.days }) { index, badge ->
                 val earned = badge.days <= streakDays
                 val lockedLabel = stringResource(R.string.locked)
                 val earnedLabel = stringResource(R.string.earned)
@@ -124,7 +128,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                     modifier = Modifier
                         .clickable(
                             interactionSource = null,
-                            indication = null,
+                            indication = PressBounce,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.badge_details),
                         ) {
@@ -136,6 +140,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                 ) {
                     StickerImage(
                         drawableRes = badge.iconFor(streakDays),
+                        staggerMillis = index * 30,
                         contentDescription = null,
                         size = 112.dp,
                         outlineWidth = 3.dp,
@@ -161,11 +166,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
 @Composable
 private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: () -> Unit) {
     val earned = streakDays >= badge.days
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface,
-    ) {
+    HydroBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 28.dp).padding(bottom = 32.dp),

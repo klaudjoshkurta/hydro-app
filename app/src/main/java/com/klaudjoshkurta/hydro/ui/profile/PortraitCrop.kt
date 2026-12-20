@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
+import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import android.graphics.Bitmap
@@ -97,6 +98,6 @@ internal fun CropControls(crop: PortraitCrop) {
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                 .semantics { contentDescription = photoZoomLabel },
         )
-        TextButton(onClick = crop::reset) { Text(stringResource(R.string.reset)) }
+        HydroTextButton(onClick = crop::reset) { Text(stringResource(R.string.reset)) }
     }
 }

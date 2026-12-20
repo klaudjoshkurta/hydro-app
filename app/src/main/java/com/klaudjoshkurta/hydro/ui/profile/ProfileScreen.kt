@@ -1,5 +1,9 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
+import com.klaudjoshkurta.hydro.utils.stickerPop
+
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -42,7 +46,7 @@ enum class AvatarColor(val background: Color, val ink: Color) {
 @Composable
 internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitmap?) {
     if (sticker != null) {
-        Image(sticker, stringResource(R.string.profile_sticker), Modifier.size(112.dp))
+        Image(sticker, stringResource(R.string.profile_sticker), Modifier.size(112.dp).stickerPop())
         return
     }
     val initials = remember(name) {
@@ -84,7 +88,7 @@ internal fun ProfileScreen(
                 CenterAlignedTopAppBar(
                     title = { Text(stringResource(R.string.edit_profile)) },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
@@ -148,7 +152,7 @@ internal fun ProfileScreen(
                     ),
                 )
                 Spacer(Modifier.height(28.dp))
-                Button(
+                HydroButton(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     enabled = canSave,
                     onClick = {

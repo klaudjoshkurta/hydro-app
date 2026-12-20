@@ -58,6 +58,7 @@ fun StickerImage(
     shadowOffsetX: Dp = 0.dp,
     shadowOffsetY: Dp = 3.dp,
     shadowColor: Color = Color.Black.copy(alpha = 0.22f),
+    staggerMillis: Int = 0,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -117,7 +118,7 @@ fun StickerImage(
             bitmap = bitmap,
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
-            modifier = imageModifier,
+            modifier = imageModifier.stickerPop(staggerMillis),
         )
     } else {
         Box(modifier = modifier.size(size))

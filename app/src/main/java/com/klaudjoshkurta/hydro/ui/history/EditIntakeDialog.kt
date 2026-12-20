@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.history
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import android.text.format.DateFormat
@@ -18,8 +20,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.klaudjoshkurta.hydro.ui.components.HydroDialog
 import com.klaudjoshkurta.hydro.utils.label
 import java.util.Calendar
 
@@ -43,26 +44,21 @@ internal fun EditIntakeDialog(
         is24Hour = DateFormat.is24HourFormat(context),
     )
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.delete_drink)) },
-            text = {
-                val logged = DateFormat.getTimeFormat(context).format(drink.timeMillis)
-                Text(stringResource(R.string.delete_drink_detail, drink.amountMl, logged))
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
-            confirmButton = {
-                TextButton(onClick = {
+    HydroDialog(
+        page = confirmDelete,
+        onDismissRequest = { if (confirmDelete) confirmDelete = false else onDismiss() },
+    ) { closeThen ->
+        if (confirmDelete) {
+            DeleteConfirmation(
+                drink = drink,
+                onCancel = { closeThen { confirmDelete = false } },
+                onDelete = {
                     tap()
-                    onCommit(null)
-                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
-            },
-        )
-        return
-    }
-
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                    closeThen { onCommit(null) }
+                },
+            )
+            return@HydroDialog
+        }
         Surface(
             modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(16.dp),
             shape = MaterialTheme.shapes.extraLarge,
@@ -90,13 +86,13 @@ internal fun EditIntakeDialog(
                 Spacer(Modifier.height(8.dp))
                 TimeInput(state = time, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
+                    HydroTextButton(onClick = {
                         tap()
-                        confirmDelete = true
+                        closeThen { confirmDelete = true }
                     }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                    Button(
+                    HydroTextButton(onClick = { closeThen(onDismiss) }) { Text(stringResource(R.string.cancel)) }
+                    HydroButton(
                         enabled = valid,
                         onClick = {
                             tap()
@@ -104,9 +100,37 @@ internal fun EditIntakeDialog(
                                 set(Calendar.HOUR_OF_DAY, time.hour)
                                 set(Calendar.MINUTE, time.minute)
                             }
-                            onCommit(drink.copy(amountMl = ml, timeMillis = updated.timeInMillis))
+                            val result = drink.copy(amountMl = ml, timeMillis = updated.timeInMillis)
+                            closeThen { onCommit(result) }
                         },
                     ) { Text(stringResource(R.string.save)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteConfirmation(drink: IntakeEntry, onCancel: () -> Unit, onDelete: () -> Unit) {
+    val logged = DateFormat.getTimeFormat(LocalContext.current).format(drink.timeMillis)
+    Surface(
+        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(20.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+            Text(stringResource(R.string.delete_drink), style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                stringResource(R.string.delete_drink_detail, drink.amountMl, logged),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                HydroTextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                HydroTextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         }

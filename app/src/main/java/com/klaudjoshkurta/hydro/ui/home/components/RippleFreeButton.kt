@@ -1,7 +1,7 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,6 +19,6 @@ internal fun RippleFreeButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-        Button(onClick = onClick, modifier = modifier, colors = colors, content = content)
+        HydroButton(onClick = onClick, modifier = modifier, colors = colors, content = content)
     }
 }

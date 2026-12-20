@@ -1,5 +1,10 @@
 package com.klaudjoshkurta.hydro.ui.history
 
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
+import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
+import com.klaudjoshkurta.hydro.ui.components.PressBounce
+import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
+
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -31,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.utils.StickerImage
+import com.klaudjoshkurta.hydro.utils.stickerPop
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -117,7 +123,7 @@ internal fun HistoryScreen(
                 CenterAlignedTopAppBar(
                     title = { Text(stringResource(R.string.history)) },
                     navigationIcon = {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             tap()
                             onNavigateBack()
                         }) {
@@ -125,7 +131,7 @@ internal fun HistoryScreen(
                         }
                     },
                     actions = {
-                        TextButton(
+                        HydroTextButton(
                             onClick = {
                                 tap()
                                 selected = today
@@ -180,11 +186,7 @@ private fun DailyIntakeSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surface,
-    ) {
+    HydroBottomSheet(onDismissRequest = onDismiss) {
         val intake = drinks.sumOf { it.amountMl }
         val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
         val feedback = LocalHapticFeedback.current
@@ -246,14 +248,14 @@ private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitm
     val size = if (container == null) 36.dp else 56.dp
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.edit_drink), onClick = onClick)
+            .clickable(interactionSource = null, indication = PressBounce, role = Role.Button, onClickLabel = stringResource(R.string.edit_drink), onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
             if (sticker != null) {
-                Image(sticker, null, Modifier.size(size))
+                Image(sticker, null, Modifier.size(size).stickerPop())
             } else {
                 StickerImage(container?.drawableRes() ?: R.drawable.ic_plus, null, size,
                     outlineWidth = 2.dp, shadowBlur = 2.dp, shadowOffsetY = 1.dp)
@@ -320,7 +322,7 @@ private fun DayCell(number: Int, amount: Int, goal: Int, isSelected: Boolean, av
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.fillMaxWidth().height(52.dp)
-            .clickable(enabled = available, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = PressBounce, enabled = available, role = Role.Button, onClick = onClick)
             .semantics {
                 selected = isSelected
                 if (available) stateDescription = "$amount ml"

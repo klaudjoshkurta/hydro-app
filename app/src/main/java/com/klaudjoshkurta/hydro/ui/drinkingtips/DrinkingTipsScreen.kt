@@ -1,5 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.drinkingtips
 
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
@@ -32,7 +33,7 @@ fun DrinkingTipsScreen(onNavigateBack: () -> Unit) {
                 title = { Text(stringResource(R.string.tips)) },
                 navigationIcon = {
                     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-                        IconButton(onClick = {
+                        HydroIconButton(onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onNavigateBack()
                         }) {

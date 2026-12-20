@@ -1,6 +1,8 @@
 package com.klaudjoshkurta.hydro.ui.navigation
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -111,7 +113,9 @@ private fun NavigationContent(
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
-        modifier = modifier,
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        transitionSpec = { screenTransition(back = false) },
+        popTransitionSpec = { screenTransition(back = true) },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),

@@ -1,8 +1,12 @@
 package com.klaudjoshkurta.hydro.ui.onboarding
 
+import com.klaudjoshkurta.hydro.ui.components.HydroButton
+import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
+import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import com.klaudjoshkurta.hydro.ui.navigation.screenTransition
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -73,7 +77,11 @@ internal fun OnboardingScreen(
         if (picking) picking = false else navigate(step - 1)
     }
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-        Crossfade(step, label = "Onboarding step") { page ->
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = { screenTransition(back = targetState < initialState) },
+            label = "Onboarding step",
+        ) { page ->
             holder.SaveableStateProvider(page) {
                 if (page == 2) {
                     AmountEntryScreen(
@@ -100,7 +108,7 @@ internal fun OnboardingScreen(
                         ) {
                             if (page == 0) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.End) {
-                                    TextButton(onClick = {
+                                    HydroTextButton(onClick = {
                                         tap()
                                         onOnboardingComplete(name.trim(), goal, fish, avatar.photo)
                                     }) { Text(stringResource(R.string.skip)) }
@@ -187,7 +195,7 @@ internal fun OnboardingScreen(
                                         )
                                     }
                                 }
-                                Button(
+                                HydroButton(
                                     modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
                                     onClick = { navigate(page + 1) },
                                 ) {
@@ -215,7 +223,7 @@ private fun Heading(text: String) {
 private fun StepHeader(step: Int, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconButton(onClick = onBack) {
+        HydroIconButton(onClick = onBack) {
             Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
         }
         LinearProgressIndicator(progress = { step / 3f }, modifier = Modifier.weight(1f))
