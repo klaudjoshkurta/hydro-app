@@ -1,8 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -23,19 +21,23 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 
 private val colors = listOf(
     Color(0xFF418AFF), Color(0xFF23CDB6), Color(0xFFFFBA26),
     Color(0xFFFF7362), Color(0xFFAB86FF),
 )
 
-private class Confetti(val index: Int) {
+private class Confetti(val index: Int, random: Random) {
     val side = if (index % 2 == 0) -1f else 1f
-    val delay = Random.nextFloat() * 0.13f
-    val drift = Random.nextFloat() * 0.94f - 0.2f
-    val launchSpeed = 2f * sqrt(3f * (0.25f + Random.nextFloat() * 0.39f))
-    val spin = 360f + Random.nextFloat() * 720f
-    val radius = (3 + Random.nextInt(4)).dp
+    val delay = random.nextFloat() * HydroMotion.Celebration.maxDelayFraction
+    val drift = random.nextFloat() * 0.94f - 0.2f
+    val launchSpeed = 2f * sqrt(3f * (0.25f + random.nextFloat() * 0.39f))
+    val spin = 360f + random.nextFloat() * 720f
+    val radius = (3 + random.nextInt(4)).dp
 }
 
 @Composable
@@ -43,12 +45,17 @@ internal fun GoalCelebration(requested: Boolean, onStarted: () -> Unit) {
     var playing by remember { mutableStateOf(false) }
     if (!requested && !playing) return
 
-    val pieces = remember { List(80, ::Confetti) }
-    val progress = remember { Animatable(0f) }
+    val inspecting = LocalInspectionMode.current
+    val pieces = remember {
+        val random = if (inspecting) Random(42) else Random.Default
+        List(80) { Confetti(it, random) }
+    }
+    val progress = remember { Animatable(if (inspecting) 0.4f else 0f) }
     LaunchedEffect(Unit) {
+        if (inspecting) return@LaunchedEffect
         playing = true
         onStarted()
-        progress.animateTo(1f, tween(2100, delayMillis = 350, easing = LinearEasing))
+        progress.animateTo(1f, HydroMotion.Celebration.burst)
         playing = false
     }
 
@@ -77,5 +84,13 @@ internal fun GoalCelebration(requested: Boolean, onStarted: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun GoalCelebrationPreview() {
+    PreviewSurface {
+        GoalCelebration(requested = true, onStarted = {})
     }
 }

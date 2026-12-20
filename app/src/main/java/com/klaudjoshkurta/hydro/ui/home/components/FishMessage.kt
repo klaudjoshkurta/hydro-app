@@ -2,10 +2,8 @@ package com.klaudjoshkurta.hydro.ui.home.components
 
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,12 +20,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlin.random.Random
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
+import androidx.compose.foundation.layout.size
 
 @Composable
 private fun BowlFish.encouragements(waterMl: Int, goalMl: Int): List<String> {
@@ -75,12 +80,16 @@ internal fun FishMessage(
 ) {
     var lastLine by rememberSaveable(species) { mutableStateOf("") }
     if (!enabled) return
-    var message by remember(species, waterMl, goalMl) { mutableStateOf("") }
-    var visible by remember(species, waterMl, goalMl) { mutableStateOf(false) }
     val encouragements = species.encouragements(waterMl, goalMl)
+    val inspecting = LocalInspectionMode.current
+    var message by remember(species, waterMl, goalMl) {
+        mutableStateOf(if (inspecting) encouragements.first() else "")
+    }
+    var visible by remember(species, waterMl, goalMl) { mutableStateOf(inspecting) }
     LaunchedEffect(species, waterMl, goalMl, encouragements) {
+        if (inspecting) return@LaunchedEffect
         // Lead with the current milestone, then rotate through the fish's other lines.
-        delay(if (waterMl >= goalMl) 1300L else Random.nextLong(3500, 6500))
+        delay(HydroMotion.Fish.firstMessageDelayMillis(waterMl >= goalMl))
         while (isActive) {
             message = if (message.isEmpty() && lastLine != encouragements.first()) {
                 encouragements.first()
@@ -89,12 +98,12 @@ internal fun FishMessage(
             }
             lastLine = message
             visible = true
-            delay(3400)
+            delay(HydroMotion.Fish.messageVisibleMillis)
             visible = false
-            delay(Random.nextLong(16000, 33000))
+            delay(HydroMotion.Fish.nextMessageDelayMillis())
         }
     }
-    val opacity by animateFloatAsState(if (visible) 1f else 0f, tween(240), label = "Encouragement")
+    val opacity by animateFloatAsState(if (visible) 1f else 0f, HydroMotion.Fish.messageFade, label = "Encouragement")
     if (opacity == 0f || message.isEmpty()) return
     val ink = Color(0xFF211D1A)
     Box(
@@ -109,14 +118,13 @@ internal fun FishMessage(
     ) {
         Text(
             text = message,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = HydroType.rowTitle,
             color = ink,
             modifier = Modifier.drawWithCache {
                 val w = size.width
                 val h = size.height
                 val r = h / 2f
-                val tail = 8.dp.toPx()
+                val tail = HydroSizes.speechBubbleTail.toPx()
                 val bubble = Path().apply {
                     moveTo(r, 0f)
                     lineTo(w - r, 0f)
@@ -130,9 +138,25 @@ internal fun FishMessage(
                 }
                 onDrawBehind {
                     drawPath(bubble, Color.White)
-                    drawPath(bubble, ink, style = Stroke(2.dp.toPx()))
+                    drawPath(bubble, ink, style = Stroke(HydroSizes.speechBubbleStroke.toPx()))
                 }
-            }.padding(horizontal = 18.dp, vertical = 9.dp),
+            }.padding(horizontal = Space.bubbleHorizontal, vertical = Space.bubbleVertical),
+        )
+    }
+}
+
+@HydroPreview
+@Composable
+private fun FishMessagePreview() {
+    PreviewSurface {
+        FishMessage(
+            enabled = true,
+            species = BowlFish.JELLYFISH,
+            waterMl = PreviewData.intakeMl,
+            goalMl = PreviewData.goalMl,
+            position = { Offset(190f, 222f) },
+            artworkFraction = 1f,
+            modifier = Modifier.size(320.dp, 160.dp),
         )
     }
 }

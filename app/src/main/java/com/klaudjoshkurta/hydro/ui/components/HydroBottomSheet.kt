@@ -1,14 +1,16 @@
 package com.klaudjoshkurta.hydro.ui.components
 
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -18,6 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewOverlay
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.Text
+import com.klaudjoshkurta.hydro.ui.theme.Space
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,6 +36,17 @@ internal fun HydroBottomSheet(
     sheetGesturesEnabled: Boolean = true,
     content: @Composable ColumnScope.(closeThen: (() -> Unit) -> Unit) -> Unit,
 ) {
+    if (LocalInspectionMode.current) {
+        PreviewOverlay(Alignment.BottomCenter) {
+            Surface(Modifier.fillMaxWidth(), shape = BottomSheetDefaults.ExpandedShape) {
+                Column {
+                    BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+                    content { action -> action() }
+                }
+            }
+        }
+        return
+    }
     val state = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -46,17 +67,7 @@ internal fun HydroBottomSheet(
     }
 
     val base = MaterialTheme.motionScheme
-    val motion = remember(base) {
-        object : MotionScheme by base {
-            // A sheet travels farther than a screen, so damp the landing a little more.
-            override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
-                spring(dampingRatio = 0.72f, stiffness = 420f)
-
-            // Lift slightly before accelerating down off screen.
-            override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
-                tween(245, easing = CubicBezierEasing(0.32f, -0.16f, 0.62f, 0.32f))
-        }
-    }
+    val motion = remember(base) { HydroMotion.sheetScheme(base) }
     MaterialTheme(motionScheme = motion) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -67,6 +78,20 @@ internal fun HydroBottomSheet(
             // Keep the sheet motion out of controls, nested dialogs and carousel animations.
             MaterialTheme(motionScheme = base) {
                 content(::closeThen)
+            }
+        }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun HydroBottomSheetPreview() {
+    PreviewSurface {
+        HydroBottomSheet(onDismissRequest = {}) { closeThen ->
+            Column(Modifier.padding(Space.x6), verticalArrangement = Arrangement.spacedBy(Space.x3)) {
+                Text("Daily goal", style = MaterialTheme.typography.titleLarge)
+                Text("2,000 ml")
+                HydroButton(onClick = { closeThen {} }) { Text("Done") }
             }
         }
     }

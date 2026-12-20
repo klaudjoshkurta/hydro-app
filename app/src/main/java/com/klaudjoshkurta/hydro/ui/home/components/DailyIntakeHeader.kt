@@ -1,14 +1,9 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
-import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,14 +40,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.utils.formatWaterAmount
 import kotlin.math.roundToInt
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import com.klaudjoshkurta.hydro.ui.components.bounceClickable
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
 
 internal class IntakeAnimation(initialMl: Float = 0f) {
     var amountMl by mutableFloatStateOf(initialMl)
@@ -63,9 +64,9 @@ internal class IntakeAnimation(initialMl: Float = 0f) {
     suspend fun update(totalMl: Int) {
         val start = amountMl
         if (start == totalMl.toFloat()) return
-        animate(0f, 1f, animationSpec = tween(1200, easing = LinearEasing)) { time, _ ->
+        animate(0f, 1f, animationSpec = HydroMotion.Intake.fill) { time, _ ->
             // Leave the last fifth of the animation for the water to settle.
-            val rise = FastOutSlowInEasing.transform((time / 0.8f).coerceAtMost(1f))
+            val rise = HydroMotion.Intake.rise(time)
             amountMl = lerp(start, totalMl.toFloat(), rise)
             phase = time
         }
@@ -76,6 +77,7 @@ internal class IntakeAnimation(initialMl: Float = 0f) {
 
 @Composable
 internal fun rememberIntakeAnimation(totalMl: Int): IntakeAnimation {
+    if (LocalInspectionMode.current) return remember(totalMl) { IntakeAnimation(totalMl.toFloat()) }
     val animation = rememberSaveable(
         saver = Saver(save = { it.amountMl }, restore = { IntakeAnimation(it) }),
     ) { IntakeAnimation() }
@@ -96,19 +98,17 @@ internal fun DailyIntakeHeader(
     val dailyIntakeLabel = stringResource(R.string.daily_intake, total)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(horizontal = Space.x6),
     ) {
         Box(Modifier.clearAndSetSemantics { contentDescription = dailyIntakeLabel }) {
             RollingAmount(animation, totalMl, unit)
         }
         Row(
-            modifier = Modifier.clickable(
-                interactionSource = null,
-                indication = PressBounce,
+            modifier = Modifier.bounceClickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.edit_goal),
                 onClick = onEditGoal,
-            ).padding(horizontal = 12.dp, vertical = 12.dp),
+            ).padding(horizontal = Space.x3, vertical = Space.x3),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -117,7 +117,7 @@ internal fun DailyIntakeHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val tint = MaterialTheme.colorScheme.primary
-            Canvas(Modifier.padding(start = 8.dp).size(16.dp)) {
+            Canvas(Modifier.padding(start = Space.x2).size(HydroSizes.editGoalIcon)) {
                 rotate(45f) {
                     val u = size.width / 16f
                     drawRect(tint, Offset(6f * u, 0f), Size(4f * u, 2f * u))
@@ -145,21 +145,16 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
     val startValue = start.toInt()
     val endValue = end.toInt()
     val measurer = rememberTextMeasurer(cacheSize = 12)
-    val style = MaterialTheme.typography.displayLarge.copy(
-        fontSize = 64.sp,
-        lineHeight = 76.sp,
-        fontFeatureSettings = "tnum",
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-    )
+    val amountColor = MaterialTheme.colorScheme.primary
+    val style = HydroType.intakeAmount.copy(color = amountColor)
     val digits = (0..9).map { measurer.measure(it.toString(), style) }
     val suffix = measurer.measure(
         formatted.substringAfter(' '),
-        style.copy(fontSize = 28.sp, lineHeight = 34.sp),
+        HydroType.intakeUnit.copy(color = amountColor),
     )
     val cellWidth = digits.maxOf { it.size.width }.toFloat()
     val cellHeight = digits.maxOf { it.size.height }.toFloat()
-    val height = with(LocalDensity.current) { cellHeight.toDp().coerceAtMost(96.dp) }
+    val height = with(LocalDensity.current) { cellHeight.toDp().coerceAtMost(HydroSizes.intakeDigitsMaxHeight) }
     val edgeFade = remember(cellHeight) {
         Brush.verticalGradient(
             0f to Color.Transparent, 0.18f to Color.Black,
@@ -174,7 +169,7 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
             ((animation.amountMl - startMl) / (totalMl - startMl)).coerceIn(0f, 1f)
         } else 1f
         val gap = cellWidth * 0.18f
-        val expansion = (progress * 3f).coerceAtMost(1f)
+        val expansion = HydroMotion.Intake.digitExpansion(progress)
         val width = lerp(start.length.toFloat(), end.length.toFloat(), expansion) * cellWidth
         val fit = minOf(1f, size.width / (width + gap + suffix.size.width), size.height / cellHeight)
         scale(fit, pivot = center) {
@@ -209,5 +204,19 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
                 }
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun DailyIntakeHeaderPreview() {
+    PreviewSurface {
+        DailyIntakeHeader(
+            animation = rememberIntakeAnimation(PreviewData.intakeMl),
+            totalMl = PreviewData.intakeMl,
+            goalMl = PreviewData.goalMl,
+            unit = WaterUnit.ML,
+            onEditGoal = {},
+        )
     }
 }

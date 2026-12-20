@@ -5,43 +5,46 @@ import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.utils.StickerImage
+import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
-    val version = remember(context) {
+    val version = if (LocalInspectionMode.current) "1.0" else remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }
-    val haptics = LocalHapticFeedback.current
+    val feedback = rememberHydroFeedback()
     val colors = MaterialTheme.colorScheme
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.about)) },
                 navigationIcon = {
-                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    WithoutRipple {
                         HydroIconButton(onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            feedback.tap()
                             onNavigateBack()
                         }) {
                             Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
@@ -54,24 +57,24 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
     ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+                .verticalScroll(rememberScrollState()).padding(horizontal = Space.x5, vertical = Space.x3),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            StickerImage(R.drawable.fish_goldfish, null, 148.dp)
-            Text("Hydro", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = colors.primary)
+            StickerImage(R.drawable.fish_goldfish, null, HydroStickers.aboutFish)
+            Text("Hydro", style = HydroType.displaySmallBold, color = colors.primary)
             if (!version.isNullOrBlank()) {
                 Text(stringResource(R.string.version, version), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.x4))
             Text(
                 stringResource(R.string.about_intro),
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = Space.x3),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Spacer(Modifier.height(28.dp))
-            Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerLow) {
-                Column(Modifier.padding(vertical = 8.dp)) {
+            Spacer(Modifier.height(Space.x7))
+            Surface(shape = HydroShapes.card, color = colors.surfaceContainerLow) {
+                Column(Modifier.padding(vertical = Space.x2)) {
                     FeatureRow(
                         R.drawable.container_glass_250ml_8oz,
                         stringResource(R.string.log_drink),
@@ -97,14 +100,34 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
 private fun FeatureRow(@DrawableRes icon: Int, title: String, description: String) {
     Row(
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
-            .padding(start = 8.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = Space.x2, end = Space.x5, top = Space.rowVertical, bottom = Space.rowVertical),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.x2),
     ) {
-        StickerImage(icon, null, 72.dp, outlineWidth = 2.dp, shadowBlur = 3.dp, shadowOffsetY = 2.dp)
+        StickerImage(icon, null, HydroStickers.menu)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(title, style = HydroType.rowTitle)
             Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun AboutScreenPreview() {
+    PreviewSurface {
+        AboutScreen(onNavigateBack = {})
+    }
+}
+
+@HydroPreview
+@Composable
+private fun FeatureRowPreview() {
+    PreviewSurface {
+        FeatureRow(
+            R.drawable.container_glass_250ml_8oz,
+            stringResource(R.string.log_drink),
+            stringResource(R.string.log_drink_detail),
+        )
     }
 }

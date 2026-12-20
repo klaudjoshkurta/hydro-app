@@ -1,14 +1,16 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
-import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
+import com.klaudjoshkurta.hydro.ui.components.bounceClickable
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import androidx.compose.ui.unit.dp
 
 internal data class CarouselEntry(
     val sticker: ImageBitmap,
@@ -27,12 +29,24 @@ internal fun StickerCarouselItem(
     Image(
         bitmap = entry.sticker,
         modifier = modifier
-            .clickable(
-                interactionSource = null,
-                indication = PressBounce,
+            .bounceClickable(
                 onClick = onClick
             )
             .requiredSize(size * entry.scale),
         contentDescription = entry.title.text,
     )
+}
+
+@HydroPreview
+@Composable
+private fun StickerCarouselItemPreview() {
+    PreviewSurface {
+        rememberFishStickers()?.let { stickers ->
+            StickerCarouselItem(
+                entry = CarouselEntry(stickers.first(), AnnotatedString("Goldfish")),
+                size = 180.dp,
+                onClick = {},
+            )
+        }
+    }
 }

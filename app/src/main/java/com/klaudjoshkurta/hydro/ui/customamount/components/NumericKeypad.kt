@@ -1,52 +1,52 @@
 package com.klaudjoshkurta.hydro.ui.customamount.components
 
-import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.bounceClickable
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 import androidx.compose.ui.unit.dp
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
 
 @Composable
 internal fun NumericKeypad(keyHeight: Dp, onKey: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val haptics = LocalHapticFeedback.current
+    val feedback = rememberHydroFeedback()
     val deleteDigitLabel = stringResource(R.string.delete_digit)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.keypadGap)) {
         listOf("1 2 3", "4 5 6", "7 8 9", "Clear 0 ⌫").forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.keypadGap)) {
                 row.split(" ").forEach { key ->
                     val digit = key.first().isDigit()
                     Surface(
                         modifier = Modifier
                             .weight(1f)
                             .height(keyHeight)
-                            .clickable(
-                                interactionSource = null,
-                                indication = PressBounce,
+                            .bounceClickable(
                                 role = Role.Button,
                             ) {
-                                haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                feedback.tap()
                                 onKey(key)
                             },
-                        shape = RoundedCornerShape(22.dp),
+                        shape = HydroShapes.keypadKey,
                         color = if (digit) colors.surfaceContainerHigh else colors.surface,
                         contentColor = if (digit) colors.onSurface else colors.primary,
                     ) {
@@ -64,5 +64,13 @@ internal fun NumericKeypad(keyHeight: Dp, onKey: (String) -> Unit) {
                 }
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun NumericKeypadPreview() {
+    PreviewSurface {
+        NumericKeypad(keyHeight = HydroSizes.keypadKeyHeight(720.dp), onKey = {})
     }
 }

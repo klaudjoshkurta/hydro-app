@@ -5,7 +5,6 @@ import com.klaudjoshkurta.hydro.utils.stickerPop
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
 import com.klaudjoshkurta.hydro.ui.home.FishbowlArtwork
@@ -47,6 +45,13 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
+import com.klaudjoshkurta.hydro.ui.home.rememberFishbowlSticker
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
 
 // Coordinates in the artwork's 380-unit grid.
 private const val FishThreshold = 0.5f
@@ -75,7 +80,7 @@ internal fun AnimatedFishbowl(
     val canSwim by remember(animation, goalMl) { derivedStateOf { level >= FishThreshold } }
     val swim = if (canSwim) rememberFishMotion(selectedFish) else null
     val fishAlpha by animateFloatAsState(
-        if (canSwim) 1f else 0f, tween(450), label = "Fish arrival",
+        if (canSwim) 1f else 0f, HydroMotion.Fish.arrival, label = "Fish arrival",
     )
     val waterline = remember(animation, goalMl) {
         derivedStateOf {
@@ -178,7 +183,7 @@ internal fun AnimatedFishbowl(
                             ((center.y - 190f) * pixelsPerUnit).roundToInt(),
                         )
                     }
-                    .size(72.dp, 56.dp)
+                    .size(HydroSizes.fishTouchTarget)
                     .semantics { contentDescription = fishName }
                     .clickable(
                         interactionSource = null,
@@ -231,5 +236,24 @@ private fun DrawScope.drawFish(
             alpha = alpha,
             blendMode = BlendMode.SrcAtop,
         )
+    }
+}
+
+@HydroPreview
+@Composable
+private fun AnimatedFishbowlPreview() {
+    PreviewSurface {
+        rememberFishbowlSticker()?.let { artwork ->
+            AnimatedFishbowl(
+                artwork = artwork,
+                selectedFish = BowlFish.GOLDFISH,
+                onFishClick = {},
+                waterMl = PreviewData.intakeMl,
+                goalMl = PreviewData.goalMl,
+                animation = rememberIntakeAnimation(PreviewData.intakeMl),
+                showMessages = true,
+                modifier = Modifier.size(HydroStickers.fishbowl.size),
+            )
+        }
     }
 }

@@ -19,15 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
 import com.klaudjoshkurta.hydro.ui.home.FishbowlArtwork
@@ -40,13 +36,22 @@ import androidx.compose.ui.text.AnnotatedString
 import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.ui.customamount.AmountEntryScreen
 import com.klaudjoshkurta.hydro.ui.home.components.CarouselEntry
-import com.klaudjoshkurta.hydro.ui.home.components.FishStickerScale
 import com.klaudjoshkurta.hydro.ui.home.components.StickerCarousel
 import com.klaudjoshkurta.hydro.ui.profile.AvatarColor
 import com.klaudjoshkurta.hydro.ui.profile.AvatarEditor
-import com.klaudjoshkurta.hydro.ui.profile.AvatarState
 import com.klaudjoshkurta.hydro.ui.profile.ProfilePhoto
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
+import com.klaudjoshkurta.hydro.ui.profile.rememberAvatarState
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
+import com.klaudjoshkurta.hydro.ui.home.rememberFishbowlSticker
+import com.klaudjoshkurta.hydro.ui.home.components.rememberFishStickers
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,20 +59,21 @@ internal fun OnboardingScreen(
     fishbowl: FishbowlArtwork?,
     fishStickers: List<ImageBitmap>?,
     goalMl: Int,
+    initialStep: Int = 0,
     onOnboardingComplete: (String, Int, BowlFish, ProfilePhoto?) -> Unit,
 ) {
-    val avatar = viewModel { AvatarState() }
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    val avatar = rememberAvatarState()
+    var step by rememberSaveable { mutableIntStateOf(initialStep) }
     var name by rememberSaveable { mutableStateOf("") }
     var goal by rememberSaveable { mutableIntStateOf(goalMl) }
     var fish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()
-    val feedback = LocalHapticFeedback.current
+    val feedback = rememberHydroFeedback()
     val focus = LocalFocusManager.current
     fun tap() {
         focus.clearFocus()
-        feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        feedback.tap()
     }
     fun navigate(page: Int) {
         tap()
@@ -76,7 +82,7 @@ internal fun OnboardingScreen(
     BackHandler(enabled = step > 0 || picking) {
         if (picking) picking = false else navigate(step - 1)
     }
-    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+    WithoutRipple {
         AnimatedContent(
             targetState = step,
             transitionSpec = { screenTransition(back = targetState < initialState) },
@@ -103,25 +109,25 @@ internal fun OnboardingScreen(
                 } else {
                     Scaffold(modifier = Modifier.imePadding()) { padding ->
                         Column(
-                            Modifier.fillMaxSize().padding(padding).padding(vertical = 12.dp),
+                            Modifier.fillMaxSize().padding(padding).padding(vertical = Space.x3),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             if (page == 0) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.End) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = Space.x6), horizontalArrangement = Arrangement.End) {
                                     HydroTextButton(onClick = {
                                         tap()
                                         onOnboardingComplete(name.trim(), goal, fish, avatar.photo)
                                     }) { Text(stringResource(R.string.skip)) }
                                 }
                             } else {
-                                Box(Modifier.padding(horizontal = 20.dp)) {
+                                Box(Modifier.padding(horizontal = Space.x5)) {
                                     StepHeader(page) { navigate(page - 1) }
                                 }
                             }
                             if (page == 3) {
                                 Heading(stringResource(R.string.pick_fish))
                                 Text(stringResource(R.string.fish_arrival),
-                                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                                    modifier = Modifier.padding(horizontal = Space.x6, vertical = Space.x3),
                                     textAlign = TextAlign.Center)
                                 val pager = rememberPagerState(initialPage = fish.ordinal) { BowlFish.entries.size }
                                 LaunchedEffect(pager.settledPage) { fish = BowlFish.entries[pager.settledPage] }
@@ -131,9 +137,9 @@ internal fun OnboardingScreen(
                                     }
                                 } else {
                                     val entries = BowlFish.entries.mapIndexed { index, species ->
-                                            CarouselEntry(fishStickers[index], AnnotatedString(species.displayName()), FishStickerScale)
+                                            CarouselEntry(fishStickers[index], AnnotatedString(species.displayName()), HydroStickers.fishScale)
                                     }
-                                    Box(Modifier.weight(1f).padding(top = 20.dp)) {
+                                    Box(Modifier.weight(1f).padding(top = Space.x5)) {
                                         StickerCarousel(
                                             entries = entries,
                                             pagerState = pager,
@@ -146,12 +152,12 @@ internal fun OnboardingScreen(
                             } else {
                                 Column(
                                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                                        .padding(horizontal = Space.x6, vertical = Space.x3),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
                                     if (page == 0) {
-                                        Box(Modifier.sizeIn(maxWidth = 340.dp).aspectRatio(1f)) {
+                                        Box(Modifier.sizeIn(maxWidth = HydroStickers.onboardingBowlSize).aspectRatio(1f)) {
                                             if (fishbowl != null) {
                                                 AnimatedFishbowl(
                                                     artwork = fishbowl,
@@ -171,20 +177,20 @@ internal fun OnboardingScreen(
                                         Heading(stringResource(R.string.welcome))
                                         Text(
                                             stringResource(R.string.welcome_intro),
-                                            modifier = Modifier.padding(top = 12.dp),
+                                            modifier = Modifier.padding(top = Space.x3),
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     } else {
                                         AvatarEditor(name, AvatarColor.Lavender, avatar)
-                                        Spacer(Modifier.height(24.dp))
+                                        Spacer(Modifier.height(Space.x6))
                                         Heading(stringResource(R.string.ask_name))
                                         Text(stringResource(R.string.avatar_hint),
-                                            modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
+                                            modifier = Modifier.padding(vertical = Space.x3), textAlign = TextAlign.Center)
                                         OutlinedTextField(
                                             value = name,
                                             onValueChange = { name = it },
-                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                            modifier = Modifier.fillMaxWidth().padding(top = Space.x3),
                                             label = { Text(stringResource(R.string.optional_name)) },
                                             singleLine = true,
                                             shape = MaterialTheme.shapes.large,
@@ -196,7 +202,7 @@ internal fun OnboardingScreen(
                                     }
                                 }
                                 HydroButton(
-                                    modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
+                                    modifier = Modifier.padding(horizontal = Space.x6).fillMaxWidth().height(HydroSizes.primaryActionHeight),
                                     onClick = { navigate(page + 1) },
                                 ) {
                                     Text(if (page == 0) stringResource(R.string.get_started) else stringResource(R.string.continue_action), style = MaterialTheme.typography.titleMedium)
@@ -215,18 +221,72 @@ internal fun OnboardingScreen(
 
 @Composable
 private fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+    Text(text, style = HydroType.headlineMediumBold,
+        textAlign = TextAlign.Center, modifier = Modifier.padding(top = Space.x3))
 }
 
 @Composable
 private fun StepHeader(step: Int, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
         HydroIconButton(onClick = onBack) {
             Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
         }
         LinearProgressIndicator(progress = { step / 3f }, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.step_count, step), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun OnboardingSample(step: Int) {
+    OnboardingScreen(
+        fishbowl = if (step == 0) rememberFishbowlSticker() else null,
+        fishStickers = if (step == 3) rememberFishStickers() else null,
+        goalMl = PreviewData.goalMl,
+        initialStep = step,
+        onOnboardingComplete = { _, _, _, _ -> },
+    )
+}
+
+@HydroPreview
+@Composable
+private fun WelcomePreview() {
+    PreviewSurface {
+        OnboardingSample(0)
+    }
+}
+
+@HydroPreview
+@Composable
+private fun NameStepPreview() {
+    PreviewSurface {
+        OnboardingSample(1)
+    }
+}
+
+@HydroPreview
+@Composable
+private fun GoalStepPreview() {
+    PreviewSurface {
+        OnboardingSample(2)
+    }
+}
+
+@HydroPreview
+@Composable
+private fun FishStepPreview() {
+    PreviewSurface {
+        OnboardingSample(3)
+    }
+}
+
+@HydroPreview
+@Composable
+private fun StepHeaderPreview() {
+    PreviewSurface {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            StepHeader(step = 2, onBack = {})
+            Heading(stringResource(R.string.daily_goal))
+        }
     }
 }

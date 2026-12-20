@@ -31,13 +31,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,6 +42,19 @@ import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
+import com.klaudjoshkurta.hydro.utils.label
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.Row
 
 @Composable
 internal fun StickerCarousel(
@@ -56,16 +66,16 @@ internal fun StickerCarousel(
 ) {
     val scope = rememberCoroutineScope()
     val editorPage = entries.indexOfFirst { it.opensEditor }
-    val haptics = LocalHapticFeedback.current
+    val feedback = rememberHydroFeedback()
 
-    LaunchedEffect(pagerState, haptics) {
+    LaunchedEffect(pagerState, feedback) {
         snapshotFlow { pagerState.currentPage }.drop(1).collect {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            feedback.pageTick()
         }
     }
 
     val activate: (Int) -> Unit = { page ->
-        haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+        feedback.tap()
         onConfirm(page)
     }
 
@@ -82,9 +92,9 @@ internal fun StickerCarousel(
             contentAlignment = Alignment.Center
         ) {
 
-            val stickerSize = minOf(MaxStickerSize, maxWidth, maxHeight).coerceAtLeast(2.dp)
+            val stickerSize = minOf(HydroStickers.carousel.size, maxWidth, maxHeight).coerceAtLeast(2.dp)
             // Keep tap targets separate while allowing transparent image margins to overlap.
-            val pageWidth = stickerSize * 0.66f
+            val pageWidth = stickerSize * HydroSizes.carouselPageFraction
             val horizontalPadding = ((maxWidth - pageWidth) / 2).coerceAtLeast(0.dp)
 
             // Share the entrance across pages, including pages composed during a swipe.
@@ -107,12 +117,12 @@ internal fun StickerCarousel(
                             val signedOffset = pagerState.getOffsetDistanceInPages(page)
                                 .coerceIn(-1f, 1f)
                             val pageOffset = signedOffset.absoluteValue
-                            rotationZ = signedOffset * 11f
-                            translationY = 12.dp.toPx() * pageOffset * pageOffset
-                            val scale = lerp(1f, 0.71f, pageOffset)
+                            rotationZ = signedOffset * HydroMotion.Carousel.tilt
+                            translationY = HydroMotion.Carousel.drop.toPx() * pageOffset * pageOffset
+                            val scale = lerp(1f, HydroMotion.Carousel.neighborScale, pageOffset)
                             scaleX = scale
                             scaleY = scale
-                            alpha = lerp(1f, 0.45f, pageOffset)
+                            alpha = lerp(1f, HydroMotion.Carousel.neighborAlpha, pageOffset)
                         },
                     onClick = {
                         if (page == editorPage || page == pagerState.currentPage) {
@@ -127,16 +137,15 @@ internal fun StickerCarousel(
 
         if (showConfirmText) {
             HydroButton(
-                modifier = Modifier.padding(horizontal = 24.dp).fillMaxWidth().height(56.dp),
+                modifier = Modifier.padding(horizontal = Space.x6).fillMaxWidth().height(HydroSizes.primaryActionHeight),
                 onClick = { activate(pagerState.currentPage) },
             ) {
                 Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
             }
         } else HydroButton(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .width(100.dp)
-                .height(64.dp),
+                .padding(horizontal = Space.x6)
+                .size(HydroSizes.compactAction),
             onClick = { activate(pagerState.currentPage) },
         ) {
             CarouselActionIcon(if (pagerState.currentPage == editorPage) stringResource(R.string.enter_custom) else confirmLabel) {
@@ -152,22 +161,21 @@ private fun CarouselTitle(pagerState: PagerState, entries: List<CarouselEntry>) 
     val current = pagerState.currentPage
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     Box(
-        modifier = Modifier.clipToBounds().padding(horizontal = 24.dp),
+        modifier = Modifier.clipToBounds().padding(horizontal = Space.x6),
         contentAlignment = Alignment.Center,
     ) {
         // Keep both neighbors ready so reversing a drag never swaps the visible text.
         for (page in maxOf(0, current - 1)..minOf(entries.lastIndex, current + 1)) {
             Text(
                 text = entries[page].title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Medium,
+                style = HydroType.carouselTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer {
                         val offset = pagerState.getOffsetDistanceInPages(page).coerceIn(-1f, 1f)
-                        translationX = direction * offset * minOf(size.width, 198.dp.toPx())
+                        translationX = direction * offset * minOf(size.width, HydroMotion.Carousel.titleTravel.toPx())
                         alpha = 1f - offset.absoluteValue
                     }
                     .then(if (page == current) Modifier else Modifier.clearAndSetSemantics {}),
@@ -180,7 +188,7 @@ private fun CarouselTitle(pagerState: PagerState, entries: List<CarouselEntry>) 
 private fun CarouselActionIcon(label: String, arrowProgress: () -> Float) {
     val tint = LocalContentColor.current
     Canvas(
-        Modifier.size(24.dp).semantics {
+        Modifier.size(HydroSizes.confirmIcon).semantics {
             contentDescription = label
         },
     ) {
@@ -194,5 +202,36 @@ private fun CarouselActionIcon(label: String, arrowProgress: () -> Float) {
         drawLine(tint, tip, lower, 2 * unit, StrokeCap.Round)
         // Grow the shaft from the moving joint so it never detaches.
         drawLine(tint, tip, tip - Offset(14f * t * unit, 0f), 2 * unit, StrokeCap.Round)
+    }
+}
+
+@HydroPreview
+@Composable
+private fun StickerCarouselPreview() {
+    PreviewSurface {
+        rememberCarouselStickers()?.let { stickers ->
+            val entries = DrinkContainer.entries.mapIndexed { index, container ->
+                CarouselEntry(stickers[index], AnnotatedString(container.label()))
+            } + CarouselEntry(stickers.last(), AnnotatedString("Custom amount"), HydroStickers.customScale, opensEditor = true)
+            Box(Modifier.fillMaxHeight(HydroSizes.pickerHeightFraction)) {
+                StickerCarousel(
+                    entries = entries,
+                    pagerState = rememberPagerState(initialPage = entries.lastIndex) { entries.size },
+                    confirmLabel = "Continue",
+                    onConfirm = {},
+                )
+            }
+        }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun CarouselActionIconsPreview() {
+    PreviewSurface {
+        Row {
+            CarouselActionIcon("Confirm") { 0f }
+            CarouselActionIcon("Continue") { 1f }
+        }
     }
 }

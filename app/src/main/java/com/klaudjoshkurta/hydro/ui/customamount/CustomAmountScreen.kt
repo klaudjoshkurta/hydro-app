@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,12 +17,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.ui.customamount.components.NumericKeypad
 import com.klaudjoshkurta.hydro.utils.inputToMl
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 
 @Composable
 fun CustomAmountScreen(
@@ -70,14 +71,14 @@ internal fun AmountEntryScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             val viewport = maxHeight
-            val keyHeight = (viewport * 0.09f).coerceIn(48.dp, 72.dp)
+            val keyHeight = HydroSizes.keypadKeyHeight(viewport)
             Column(
                 modifier = Modifier
-                    .widthIn(max = 480.dp)
+                    .widthIn(max = HydroSizes.amountMaxWidth)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxOf(viewport, 540.dp))
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .heightIn(min = maxOf(viewport, HydroSizes.amountMinHeight))
+                    .padding(horizontal = Space.x5, vertical = Space.x3),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (header != null) header() else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -88,7 +89,7 @@ internal fun AmountEntryScreen(
                             modifier = Modifier.clearAndSetSemantics { contentDescription = backLabel },
                         )
                     }
-                    Text(title, modifier = Modifier.padding(horizontal = 48.dp), style = MaterialTheme.typography.titleLarge)
+                    Text(title, modifier = Modifier.padding(horizontal = Space.titleActionInset), style = MaterialTheme.typography.titleLarge)
                 }
                 Column(
                     modifier = Modifier.weight(1f)
@@ -98,13 +99,10 @@ internal fun AmountEntryScreen(
                 ) {
                     Text(
                         text = amount.toString(),
-                        style = MaterialTheme.typography.displayLarge,
-                        fontSize = 96.sp,
-                        lineHeight = 104.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = HydroType.amountEntry,
                         color = if (error != null) colors.error else colors.primary,
                         maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(32.sp, 96.sp),
+                        autoSize = HydroType.amountAutoSize,
                     )
                     Text(
                         text = error ?: suffix,
@@ -124,15 +122,39 @@ internal fun AmountEntryScreen(
                     }
                     replaceOnDigit = false
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Space.x5))
                 HydroButton(
                     onClick = { onConfirm(amount) },
                     enabled = valid,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(HydroSizes.primaryActionHeight),
                 ) {
                     Text(confirmLabel, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun CustomAmountScreenPreview() {
+    PreviewSurface {
+        CustomAmountScreen(unit = WaterUnit.ML, onNavigateBack = {}, onConfirm = {})
+    }
+}
+
+@HydroPreview
+@Composable
+private fun AmountEntryPreview() {
+    PreviewSurface {
+        AmountEntryScreen(
+            title = stringResource(R.string.custom_amount),
+            confirmLabel = stringResource(R.string.add_water),
+            suffix = "ml",
+            initialAmount = 350,
+            range = 1..5000,
+            onNavigateBack = {},
+            onConfirm = {},
+        )
     }
 }

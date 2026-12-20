@@ -5,7 +5,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
 import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
@@ -15,10 +14,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlin.math.roundToInt
-
-internal val MaxStickerSize = 300.dp
-internal const val CustomStickerScale = 0.52f
-internal const val FishStickerScale = 0.76f
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.runtime.remember
 
 private val containerResources = DrinkContainer.entries.map { it.drawableRes() } + R.drawable.ic_plus
 private val fishResources = BowlFish.entries.map { it.artworkRes() }
@@ -28,21 +26,24 @@ private val fishResources = BowlFish.entries.map { it.artworkRes() }
 internal fun rememberCarouselStickers() = rememberStickers(containerResources, 1f)
 
 @Composable
-internal fun rememberFishStickers() = rememberStickers(fishResources, FishStickerScale)
+internal fun rememberFishStickers() = rememberStickers(fishResources, HydroStickers.fishScale)
 
 @Composable
 private fun rememberStickers(resources: List<Int>, scale: Float): List<ImageBitmap>? {
-    val context = LocalContext.current.applicationContext
-    val size = MaxStickerSize * scale
-    val sizePx = with(LocalDensity.current) { size.roundToPx() }.coerceAtMost((720 * scale).roundToInt())
+    val inspecting = LocalInspectionMode.current
+    val local = LocalContext.current
+    val context = if (inspecting) local else local.applicationContext
+    val size = HydroStickers.carousel.size * scale
+    val limit = if (inspecting) 320 else HydroStickers.carouselMaxPixels
+    val sizePx = with(LocalDensity.current) { size.roundToPx() }.coerceAtMost((limit * scale).roundToInt())
+    val finish = HydroStickers.carousel.finish.toPixels(sizePx / size.value)
+    fun render(res: Int): ImageBitmap {
+        val side = if (res == R.drawable.ic_plus) (sizePx * HydroStickers.customScale).roundToInt() else sizePx
+        return renderIconSticker(context, res, side, finish)
+    }
+    if (inspecting) return remember(context, sizePx, resources) { resources.map(::render) }
     return produceState<List<ImageBitmap>?>(null, context, sizePx, resources) {
         val renderer = Dispatchers.Default.limitedParallelism(2)
-        val pixelsPerDp = sizePx / size.value
-        value = resources.map { res ->
-            async(renderer) {
-                val side = if (res == R.drawable.ic_plus) (sizePx * CustomStickerScale).roundToInt() else sizePx
-                renderIconSticker(context, res, side, pixelsPerDp)
-            }
-        }.awaitAll()
+        value = resources.map { res -> async(renderer) { render(res) } }.awaitAll()
     }.value
 }

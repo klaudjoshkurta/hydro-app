@@ -1,10 +1,14 @@
 package com.klaudjoshkurta.hydro.ui.theme
 
+import android.graphics.Typeface
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.googlefonts.Font
 import androidx.compose.ui.text.googlefonts.GoogleFont
+import androidx.compose.ui.unit.sp
 
 private val googleSansFont = GoogleFont("Google Sans")
 private val googleSans = FontFamily(
@@ -33,3 +37,36 @@ val Typography = Typography(
     labelMedium = defaults.labelMedium.copy(fontFamily = googleSans),
     labelSmall = defaults.labelSmall.copy(fontFamily = googleSans),
 )
+
+/** Hydro's emphasized styles share the Google Sans scale used by MaterialTheme. */
+internal object HydroType {
+    val displaySmallBold = Typography.displaySmall.copy(fontWeight = FontWeight.Bold)
+    val headlineMediumBold = Typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
+    val headlineSmallBold = Typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+    val featuredTitle = Typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+    val sectionTitle = Typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+    val rowTitle = Typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+
+    val carouselTitle = Typography.titleLarge.copy(fontWeight = FontWeight.Medium)
+    val carouselAmount = SpanStyle(fontWeight = FontWeight.SemiBold)
+
+    // Tabular digits keep each column aligned as the amount rolls.
+    val intakeAmount = Typography.displayLarge.copy(
+        fontSize = 64.sp,
+        lineHeight = 76.sp,
+        fontFeatureSettings = "tnum",
+        fontWeight = FontWeight.SemiBold,
+    )
+    val intakeUnit = intakeAmount.copy(fontSize = 28.sp, lineHeight = 34.sp)
+
+    val amountEntry = Typography.displayLarge.copy(
+        fontSize = 96.sp,
+        lineHeight = 104.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+    val amountAutoSize = TextAutoSize.StepBased(32.sp, amountEntry.fontSize)
+
+    // Sticker labels use Android's bitmap renderer rather than Compose text.
+    val stickerTextSize = 20.sp
+    val stickerTypeface: Typeface get() = Typeface.DEFAULT_BOLD
+}

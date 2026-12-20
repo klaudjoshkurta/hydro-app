@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
 
 internal fun decodePortrait(resolver: ContentResolver, uri: Uri): Bitmap {
     fun open() = requireNotNull(resolver.openInputStream(uri))
@@ -83,10 +84,8 @@ internal suspend fun selfieSticker(photo: Bitmap): ImageBitmap? =
         if (solid < maxOf(1, pixels.size / 100)) return@withContext null
         val cutout = Bitmap.createBitmap(pixels, top * w + left, w, right - left + 1,
             bottom - top + 1, Bitmap.Config.ARGB_8888)
-        val scale = 448f / maxOf(cutout.width, cutout.height)
+        val scale = HydroStickers.portraitContentPixels.toFloat() / maxOf(cutout.width, cutout.height)
         val source = Bitmap.createScaledBitmap(cutout, (cutout.width * scale).roundToInt().coerceAtLeast(1),
             (cutout.height * scale).roundToInt().coerceAtLeast(1), true)
-        renderStickerBitmap(source, pad = 32, outlinePx = 12f, outlineColorArgb = Color.WHITE,
-            shadowBlurPx = 12f, shadowOffsetXPx = 0f, shadowOffsetYPx = 6f,
-            shadowColorArgb = 0x38000000).asImageBitmap()
+        renderStickerBitmap(source, HydroStickers.portrait).asImageBitmap()
     }

@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.AnnotatedString
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 @DrawableRes
 internal fun BowlFish.artworkRes() = when (this) {
     BowlFish.GOLDFISH -> R.drawable.fish_goldfish
@@ -40,10 +43,20 @@ internal fun FishPickerSheet(
     val fish = BowlFish.entries
     val pagerState = rememberPagerState(initialPage = fish.indexOf(selected)) { fish.size }
     val entries = fish.mapIndexed { index, species ->
-        CarouselEntry(stickers[index], AnnotatedString(species.displayName()), FishStickerScale)
+        CarouselEntry(stickers[index], AnnotatedString(species.displayName()), HydroStickers.fishScale)
     }
     StickerCarouselSheet(entries, pagerState, stringResource(R.string.choose_fish), onDismiss) { page ->
         onSelect(fish[page])
         onDismiss()
+    }
+}
+
+@HydroPreview
+@Composable
+private fun FishPickerSheetPreview() {
+    PreviewSurface {
+        rememberFishStickers()?.let { stickers ->
+            FishPickerSheet(stickers, selected = BowlFish.BETTA, onSelect = {}, onDismiss = {})
+        }
     }
 }

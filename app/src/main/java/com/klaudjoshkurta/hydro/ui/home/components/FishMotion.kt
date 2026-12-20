@@ -1,8 +1,6 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -18,6 +16,8 @@ import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.random.Random
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import androidx.compose.ui.platform.LocalInspectionMode
 
 // Depth is relative to the available swimming space, from surface (0) to gravel (1).
 internal data class FishPose(
@@ -31,6 +31,7 @@ internal data class FishPose(
 @Composable
 internal fun rememberFishMotion(species: BowlFish): State<FishPose> {
     val pose = remember { mutableStateOf(FishPose()) }
+    if (LocalInspectionMode.current) return pose
     LaunchedEffect(species) {
         while (isActive) {
             val start = pose.value
@@ -43,7 +44,7 @@ internal fun rememberFishMotion(species: BowlFish): State<FishPose> {
                 BowlFish.PUFFERFISH -> glide(start, SwimStyle.Pufferfish)
                 BowlFish.AXOLOTL -> glide(start, SwimStyle.Axolotl)
             }
-            animate(0f, 1f, animationSpec = tween(move.durationMs, easing = LinearEasing)) { t, _ ->
+            animate(0f, 1f, animationSpec = HydroMotion.Fish.swim(move.durationMs)) { t, _ ->
                 pose.value = move.sample(t)
             }
             delay(move.pauseMs)

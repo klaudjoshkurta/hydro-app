@@ -1,11 +1,9 @@
 package com.klaudjoshkurta.hydro.ui.achievements
 
 import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
-import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
 
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,10 +11,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,17 +20,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.utils.StickerImage
+import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.theme.HydroMotion
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
+import com.klaudjoshkurta.hydro.ui.components.bounceClickable
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 
 private data class StreakBadge(val days: Int, val earnedIcon: Int, val lockedIcon: Int) {
     fun iconFor(streakDays: Int) = if (streakDays >= days) earnedIcon else lockedIcon
@@ -54,7 +57,7 @@ private val badges = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AchievementsScreen(onNavigateBack: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
+    val feedback = rememberHydroFeedback()
     val colors = MaterialTheme.colorScheme
     // Sample streak until daily history is connected.
     val streakDays = 18
@@ -65,9 +68,9 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.achievements)) },
                 navigationIcon = {
-                    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    WithoutRipple {
                         HydroIconButton(onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            feedback.tap()
                             onNavigateBack()
                         }) {
                             Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
@@ -79,28 +82,27 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
         },
     ) { padding ->
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(104.dp),
+            columns = GridCells.Adaptive(HydroSizes.badgeColumnMinWidth),
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            contentPadding = PaddingValues(Space.x5),
+            verticalArrangement = Arrangement.spacedBy(Space.x5),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerLow) {
+                Surface(shape = HydroShapes.card, color = colors.surfaceContainerLow) {
                     Row(
-                        modifier = Modifier.padding(vertical = 16.dp, horizontal = 12.dp),
+                        modifier = Modifier.padding(vertical = Space.x4, horizontal = Space.x3),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StickerImage(R.drawable.menu_water_drinking_achievements, null, 96.dp)
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        StickerImage(R.drawable.menu_water_drinking_achievements, null, HydroStickers.summary)
+                        Column(Modifier.weight(1f).padding(end = Space.x3)) {
                             Text(
                                 stringResource(R.string.streak, streakDays),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
+                                style = HydroType.featuredTitle,
                             )
                             badges.getOrNull(earnedCount)?.let { next ->
                                 LinearProgressIndicator(
                                     progress = { streakDays.toFloat() / next.days },
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = Space.rowVertical),
                                 )
                                 Text(
                                     androidx.compose.ui.res.pluralStringResource(
@@ -126,13 +128,11 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                 val earnedLabel = stringResource(R.string.earned)
                 Column(
                     modifier = Modifier
-                        .clickable(
-                            interactionSource = null,
-                            indication = PressBounce,
+                        .bounceClickable(
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.badge_details),
                         ) {
-                            haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            feedback.tap()
                             selectedDays = badge.days
                         }
                         .semantics { stateDescription = if (earned) earnedLabel else lockedLabel },
@@ -140,12 +140,9 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                 ) {
                     StickerImage(
                         drawableRes = badge.iconFor(streakDays),
-                        staggerMillis = index * 30,
+                        staggerMillis = index * HydroMotion.Sticker.badgeStaggerMillis,
                         contentDescription = null,
-                        size = 112.dp,
-                        outlineWidth = 3.dp,
-                        shadowBlur = 4.dp,
-                        shadowOffsetY = 2.dp,
+                        spec = HydroStickers.badge,
                     )
                     Text(
                         stringResource(R.string.days, badge.days),
@@ -169,23 +166,19 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
     HydroBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp).padding(bottom = 32.dp),
+                .padding(horizontal = Space.x7).padding(bottom = Space.x8),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             StickerImage(
                 drawableRes = badge.iconFor(streakDays),
                 contentDescription = null,
-                size = 240.dp,
-                outlineWidth = 6.dp,
-                shadowBlur = 8.dp,
-                shadowOffsetY = 4.dp,
+                spec = HydroStickers.badgeDetail,
             )
             Text(
                 stringResource(R.string.streak, badge.days),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = HydroType.headlineSmallBold,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(Space.x2))
             Text(
                 if (earned) stringResource(R.string.badge_earned, badge.days)
                 else stringResource(R.string.badge_unlock, badge.days),
@@ -194,7 +187,7 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!earned) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(Space.x4))
                 Text(
                     stringResource(R.string.badge_progress, streakDays, badge.days),
                     style = MaterialTheme.typography.titleSmall,
@@ -202,5 +195,29 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
                 )
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun AchievementsScreenPreview() {
+    PreviewSurface {
+        AchievementsScreen(onNavigateBack = {})
+    }
+}
+
+@HydroPreview
+@Composable
+private fun EarnedBadgePreview() {
+    PreviewSurface {
+        BadgeDetailsSheet(badges[2], streakDays = 18, onDismiss = {})
+    }
+}
+
+@HydroPreview
+@Composable
+private fun LockedBadgePreview() {
+    PreviewSurface {
+        BadgeDetailsSheet(badges[3], streakDays = 18, onDismiss = {})
     }
 }

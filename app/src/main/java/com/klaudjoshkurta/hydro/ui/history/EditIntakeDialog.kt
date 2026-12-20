@@ -14,15 +14,18 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.ui.components.HydroDialog
 import com.klaudjoshkurta.hydro.utils.label
 import java.util.Calendar
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,8 +35,7 @@ internal fun EditIntakeDialog(
     onCommit: (IntakeEntry?) -> Unit,
 ) {
     val context = LocalContext.current
-    val feedback = LocalHapticFeedback.current
-    fun tap() = feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+    val feedback = rememberHydroFeedback()
     var amount by rememberSaveable { mutableStateOf(drink.amountMl.toString()) }
     val ml = amount.toIntOrNull() ?: 0
     val valid = ml in 1..5000
@@ -53,20 +55,20 @@ internal fun EditIntakeDialog(
                 drink = drink,
                 onCancel = { closeThen { confirmDelete = false } },
                 onDelete = {
-                    tap()
+                    feedback.tap()
                     closeThen { onCommit(null) }
                 },
             )
             return@HydroDialog
         }
         Surface(
-            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(16.dp),
+            modifier = Modifier.widthIn(max = HydroSizes.editIntakeMaxWidth).fillMaxWidth().padding(Space.x4),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.x5)) {
                 Text(stringResource(R.string.edit_drink), style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Space.x5))
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { input -> if (input.all { it in '0'..'9' }) amount = input },
@@ -81,13 +83,13 @@ internal fun EditIntakeDialog(
                 if (!valid) {
                     Text(stringResource(R.string.amount_error), color = MaterialTheme.colorScheme.error)
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Space.x5))
                 Text(stringResource(R.string.time), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.x2))
                 TimeInput(state = time, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     HydroTextButton(onClick = {
-                        tap()
+                        feedback.tap()
                         closeThen { confirmDelete = true }
                     }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
                     Spacer(Modifier.weight(1f))
@@ -95,7 +97,7 @@ internal fun EditIntakeDialog(
                     HydroButton(
                         enabled = valid,
                         onClick = {
-                            tap()
+                            feedback.tap()
                             val updated = (original.clone() as Calendar).apply {
                                 set(Calendar.HOUR_OF_DAY, time.hour)
                                 set(Calendar.MINUTE, time.minute)
@@ -114,19 +116,19 @@ internal fun EditIntakeDialog(
 private fun DeleteConfirmation(drink: IntakeEntry, onCancel: () -> Unit, onDelete: () -> Unit) {
     val logged = DateFormat.getTimeFormat(LocalContext.current).format(drink.timeMillis)
     Surface(
-        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(20.dp),
+        modifier = Modifier.widthIn(max = HydroSizes.deleteIntakeMaxWidth).fillMaxWidth().padding(Space.x5),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.x6)) {
             Text(stringResource(R.string.delete_drink), style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.x4))
             Text(
                 stringResource(R.string.delete_drink_detail, drink.amountMl, logged),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Space.x5))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 HydroTextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 HydroTextButton(onClick = onDelete) {
@@ -134,5 +136,24 @@ private fun DeleteConfirmation(drink: IntakeEntry, onCancel: () -> Unit, onDelet
                 }
             }
         }
+    }
+}
+
+private val sampleDrink: IntakeEntry
+    get() = IntakeEntry(250, DrinkContainer.GLASS, timeMillis = 1_752_828_000_000L)
+
+@HydroPreview
+@Composable
+private fun EditIntakeDialogPreview() {
+    PreviewSurface {
+        EditIntakeDialog(sampleDrink, onDismiss = {}, onCommit = {})
+    }
+}
+
+@HydroPreview
+@Composable
+private fun DeleteConfirmationPreview() {
+    PreviewSurface {
+        DeleteConfirmation(sampleDrink, onCancel = {}, onDelete = {})
     }
 }

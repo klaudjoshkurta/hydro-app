@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -27,20 +25,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.core.graphics.createBitmap
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.theme.StickerFinish
+import com.klaudjoshkurta.hydro.ui.theme.StickerPixels
+import com.klaudjoshkurta.hydro.ui.theme.StickerSpec
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import com.klaudjoshkurta.hydro.R
 
+/** Custom artwork can override individual parts of the standard sticker finish. */
 @Composable
 fun StickerImage(
     @DrawableRes drawableRes: Int,
@@ -48,31 +53,56 @@ fun StickerImage(
     size: Dp,
     modifier: Modifier = Modifier,
     text: String? = null,
-    textSize: TextUnit = 20.sp,
+    textSize: TextUnit = HydroType.stickerTextSize,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
-    textSpacing: Dp = 2.dp,
-    typeface: Typeface = Typeface.DEFAULT_BOLD,
-    outlineWidth: Dp = 4.dp,
-    outlineColor: Color = Color.White,
-    shadowBlur: Dp = 6.dp,
-    shadowOffsetX: Dp = 0.dp,
-    shadowOffsetY: Dp = 3.dp,
-    shadowColor: Color = Color.Black.copy(alpha = 0.22f),
+    textSpacing: Dp = Space.stickerTextGap,
+    typeface: Typeface = HydroType.stickerTypeface,
+    outlineWidth: Dp = HydroStickers.standard.outline,
+    outlineColor: Color = HydroStickers.standard.outlineColor,
+    shadowBlur: Dp = HydroStickers.standard.blur,
+    shadowOffsetX: Dp = HydroStickers.standard.offsetX,
+    shadowOffsetY: Dp = HydroStickers.standard.drop,
+    shadowColor: Color = HydroStickers.standard.shadowColor,
+    staggerMillis: Int = 0,
+) {
+    val finish = StickerFinish(
+        outline = outlineWidth,
+        blur = shadowBlur,
+        drop = shadowOffsetY,
+        offsetX = shadowOffsetX,
+        outlineColor = outlineColor,
+        shadowColor = shadowColor,
+    )
+    StickerImage(
+        drawableRes, contentDescription, StickerSpec(size, finish), modifier,
+        text, textSize, textColor, textSpacing, typeface, staggerMillis,
+    )
+}
+
+@Composable
+internal fun StickerImage(
+    @DrawableRes drawableRes: Int,
+    contentDescription: String?,
+    spec: StickerSpec,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    textSize: TextUnit = HydroType.stickerTextSize,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    textSpacing: Dp = Space.stickerTextGap,
+    typeface: Typeface = HydroType.stickerTypeface,
     staggerMillis: Int = 0,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
 
+    val size = spec.size
     val sizePx = with(density) { size.roundToPx() }.coerceAtLeast(1)
-    val outlinePx = with(density) { outlineWidth.toPx() }
-    val blurPx = with(density) { shadowBlur.toPx() }
-    val offsetXPx = with(density) { shadowOffsetX.toPx() }
-    val offsetYPx = with(density) { shadowOffsetY.toPx() }
+    val finish = spec.finish.toPixels(density.density)
     val textSizePx = with(density) { textSize.toPx() }
     val textSpacingPx = with(density) { textSpacing.roundToPx() }
 
-    val stickerBitmap by produceState<ImageBitmap?>(
-        initialValue = null,
+    val bitmap = rememberArtwork(
+        context,
         drawableRes,
         sizePx,
         text,
@@ -80,34 +110,20 @@ fun StickerImage(
         textColor,
         textSpacingPx,
         typeface,
-        outlinePx,
-        outlineColor,
-        blurPx,
-        offsetXPx,
-        offsetYPx,
-        shadowColor,
+        finish,
     ) {
-        value = withContext(Dispatchers.Default) {
-            createStickerBitmap(
-                context = context,
-                drawableRes = drawableRes,
-                targetSizePx = sizePx,
-                text = text,
-                textSizePx = textSizePx,
-                textColorArgb = textColor.toArgb(),
-                textSpacingPx = textSpacingPx,
-                textTypeface = typeface,
-                outlinePx = outlinePx,
-                outlineColorArgb = outlineColor.toArgb(),
-                shadowBlurPx = blurPx,
-                shadowOffsetXPx = offsetXPx,
-                shadowOffsetYPx = offsetYPx,
-                shadowColorArgb = shadowColor.toArgb(),
-            )?.asImageBitmap()
-        }
+        createStickerBitmap(
+            context = context,
+            drawableRes = drawableRes,
+            targetSizePx = sizePx,
+            text = text,
+            textSizePx = textSizePx,
+            textColorArgb = textColor.toArgb(),
+            textSpacingPx = textSpacingPx,
+            textTypeface = typeface,
+            finish = finish,
+        )?.asImageBitmap()
     }
-
-    val bitmap = stickerBitmap
     if (bitmap != null) {
         val imageModifier = if (text.isNullOrBlank()) {
             modifier.size(size)
@@ -139,8 +155,7 @@ internal fun renderIconSticker(
     context: Context,
     @DrawableRes drawableRes: Int,
     sizePx: Int,
-    pixelsPerDp: Float,
-    outlineWidthDp: Float = 6f,
+    finish: StickerPixels,
 ): ImageBitmap {
     val bitmap = createStickerBitmap(
         context = context,
@@ -151,12 +166,7 @@ internal fun renderIconSticker(
         textColorArgb = 0,
         textSpacingPx = 0,
         textTypeface = Typeface.DEFAULT,
-        outlinePx = outlineWidthDp * pixelsPerDp,
-        outlineColorArgb = Color.White.toArgb(),
-        shadowBlurPx = 6f * pixelsPerDp,
-        shadowOffsetXPx = 0f,
-        shadowOffsetYPx = 3f * pixelsPerDp,
-        shadowColorArgb = Color.Black.copy(alpha = 0.22f).toArgb(),
+        finish = finish,
     )
     return checkNotNull(bitmap).apply { prepareToDraw() }.asImageBitmap()
 }
@@ -170,17 +180,11 @@ private fun createStickerBitmap(
     textColorArgb: Int,
     textSpacingPx: Int,
     textTypeface: Typeface,
-    outlinePx: Float,
-    outlineColorArgb: Int,
-    shadowBlurPx: Float,
-    shadowOffsetXPx: Float,
-    shadowOffsetYPx: Float,
-    shadowColorArgb: Int,
+    finish: StickerPixels,
 ): Bitmap? {
     val drawable = ContextCompat.getDrawable(context, drawableRes) ?: return null
 
-    // Reserve padding so the outline and blurred shadow never clip
-    val pad = ceil(outlinePx + shadowBlurPx + maxOf(abs(shadowOffsetXPx), abs(shadowOffsetYPx))).toInt()
+    val pad = finish.padding
     val contentMaxPx = (targetSizePx - pad * 2).coerceAtLeast(1)
 
     val intrinsicW = drawable.intrinsicWidth.takeIf { it > 0 } ?: contentMaxPx
@@ -231,23 +235,15 @@ private fun createStickerBitmap(
         }
     }
 
-    val result = renderStickerBitmap(source, pad, outlinePx, outlineColorArgb, shadowBlurPx,
-        shadowOffsetXPx, shadowOffsetYPx, shadowColorArgb)
+    val result = renderStickerBitmap(source, finish)
     // Drawable.toBitmap can return the bitmap owned by the resource cache.
     if (source !== (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) source.recycle()
     return result
 }
 
-internal fun renderStickerBitmap(
-    source: Bitmap,
-    pad: Int,
-    outlinePx: Float,
-    outlineColorArgb: Int,
-    shadowBlurPx: Float,
-    shadowOffsetXPx: Float,
-    shadowOffsetYPx: Float,
-    shadowColorArgb: Int,
-): Bitmap {
+internal fun renderStickerBitmap(source: Bitmap, finish: StickerPixels): Bitmap {
+    val pad = finish.padding
+    val outlinePx = finish.outline
     val outW = source.width + pad * 2
     val outH = source.height + pad * 2
 
@@ -255,7 +251,7 @@ internal fun renderStickerBitmap(
     val outlineBitmap = createBitmap(outW, outH)
     val outlineCanvas = Canvas(outlineBitmap)
     val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        colorFilter = PorterDuffColorFilter(outlineColorArgb, PorterDuff.Mode.SRC_IN)
+        colorFilter = PorterDuffColorFilter(finish.outlineColor.toArgb(), PorterDuff.Mode.SRC_IN)
     }
 
     if (outlinePx > 0f) {
@@ -279,13 +275,13 @@ internal fun renderStickerBitmap(
     val result = createBitmap(outW, outH)
     val canvas = Canvas(result)
 
-    if (shadowBlurPx > 0f) {
+    if (finish.blur > 0f) {
         val shadowMask = outlineBitmap.extractAlpha()
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = shadowColorArgb
-            maskFilter = BlurMaskFilter(shadowBlurPx, BlurMaskFilter.Blur.NORMAL)
+            color = finish.shadowColor.toArgb()
+            maskFilter = BlurMaskFilter(finish.blur, BlurMaskFilter.Blur.NORMAL)
         }
-        canvas.drawBitmap(shadowMask, shadowOffsetXPx, shadowOffsetYPx, shadowPaint)
+        canvas.drawBitmap(shadowMask, finish.offsetX, finish.drop, shadowPaint)
         shadowMask.recycle()
     }
 
@@ -299,4 +295,16 @@ internal fun renderStickerBitmap(
 
     outlineBitmap.recycle()
     return result
+}
+
+@HydroPreview
+@Composable
+private fun StickerImagePreview() {
+    PreviewSurface {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StickerImage(R.drawable.menu_settings, null, HydroStickers.menu)
+            StickerImage(R.drawable.badge_7_days, null, HydroStickers.badge)
+            StickerImage(R.drawable.fish_goldfish, null, HydroStickers.tipsHeader, text = "Goldfish")
+        }
+    }
 }

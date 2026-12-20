@@ -8,12 +8,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -23,17 +20,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
+import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
 
 enum class AvatarColor(val background: Color, val ink: Color) {
     Lavender(Color(0xFFEADDFF), Color(0xFF21005D)),
@@ -46,7 +49,7 @@ enum class AvatarColor(val background: Color, val ink: Color) {
 @Composable
 internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitmap?) {
     if (sticker != null) {
-        Image(sticker, stringResource(R.string.profile_sticker), Modifier.size(112.dp).stickerPop())
+        Image(sticker, stringResource(R.string.profile_sticker), Modifier.size(HydroStickers.avatarSize).stickerPop())
         return
     }
     val initials = remember(name) {
@@ -58,9 +61,9 @@ internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitma
             else -> words.first().initial() + words.last().initial()
         }.uppercase()
     }
-    Surface(shape = CircleShape, color = color.background, contentColor = color.ink) {
-        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
-            Text(initials, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+    Surface(shape = HydroShapes.circle, color = color.background, contentColor = color.ink) {
+        Box(Modifier.size(HydroSizes.initialsAvatar), contentAlignment = Alignment.Center) {
+            Text(initials, style = HydroType.displaySmallBold)
         }
     }
 }
@@ -77,11 +80,10 @@ internal fun ProfileScreen(
     var draft by rememberSaveable { mutableStateOf(name) }
     var selected by rememberSaveable { mutableStateOf(avatarColor) }
     val trimmed = draft.trim()
-    val avatar = viewModel { AvatarState(photo) }
+    val avatar = rememberAvatarState(photo)
     val canSave = trimmed != name || selected != avatarColor || avatar.photo !== photo
-    val haptics = LocalHapticFeedback.current
-    fun tap() = haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
-    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+    val feedback = rememberHydroFeedback()
+    WithoutRipple {
         Scaffold(
             modifier = Modifier.imePadding(),
             topBar = {
@@ -89,7 +91,7 @@ internal fun ProfileScreen(
                     title = { Text(stringResource(R.string.edit_profile)) },
                     navigationIcon = {
                         HydroIconButton(onClick = {
-                            tap()
+                            feedback.tap()
                             onNavigateBack()
                         }) {
                             Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
@@ -101,15 +103,15 @@ internal fun ProfileScreen(
         ) { padding ->
             Column(
                 modifier = Modifier.fillMaxSize().padding(padding)
-                    .verticalScroll(rememberScrollState()).padding(24.dp),
+                    .verticalScroll(rememberScrollState()).padding(Space.x6),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 AvatarEditor(draft, selected, avatar)
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(Space.x6))
                 if (avatar.photo == null) {
                     Text(stringResource(R.string.avatar_color), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(Modifier.height(Space.x2))
+                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                         AvatarColor.entries.forEach { color ->
                             val colorName = stringResource(when (color) {
                                     AvatarColor.Lavender -> R.string.color_lavender
@@ -119,23 +121,23 @@ internal fun ProfileScreen(
                                     AvatarColor.Coral -> R.string.color_coral
                             })
                             Box(
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier.size(HydroSizes.touchTarget)
                                     .semantics { contentDescription = colorName }
                                     .selectable(selected == color, role = Role.RadioButton) {
-                                        tap()
+                                        feedback.tap()
                                         selected = color
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Surface(shape = CircleShape, color = color.background, modifier = Modifier.size(40.dp)) {
+                                Surface(shape = HydroShapes.circle, color = color.background, modifier = Modifier.size(HydroSizes.avatarSwatch)) {
                                     if (selected == color) {
-                                        Icon(painterResource(R.drawable.ic_check), null, Modifier.padding(9.dp), tint = color.ink)
+                                        Icon(painterResource(R.drawable.ic_check), null, Modifier.padding(Space.checkInset), tint = color.ink)
                                     }
                                 }
                             }
                         }
                     }
-                    Spacer(Modifier.height(32.dp))
+                    Spacer(Modifier.height(Space.x8))
                 }
                 OutlinedTextField(
                     value = draft,
@@ -145,22 +147,44 @@ internal fun ProfileScreen(
                     placeholder = { Text(stringResource(R.string.hydro_user)) },
                     supportingText = { if (avatar.photo == null) Text(stringResource(R.string.initials_hint)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
+                    shape = HydroShapes.profileField,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Done,
                     ),
                 )
-                Spacer(Modifier.height(28.dp))
+                Spacer(Modifier.height(Space.x7))
                 HydroButton(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = HydroSizes.primaryActionHeight),
                     enabled = canSave,
                     onClick = {
-                        tap()
+                        feedback.tap()
                         onSave(trimmed, selected, avatar.photo)
                     },
                 ) { Text(stringResource(R.string.save_changes)) }
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun ProfileScreenPreview() {
+    PreviewSurface {
+        ProfileScreen(
+            name = PreviewData.name,
+            avatarColor = AvatarColor.Lavender,
+            photo = null,
+            onSave = { _, _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
+
+@HydroPreview
+@Composable
+private fun ProfileAvatarPreview() {
+    PreviewSurface {
+        ProfileAvatar(PreviewData.name, AvatarColor.Mint, sticker = null)
     }
 }

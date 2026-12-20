@@ -3,7 +3,6 @@ package com.klaudjoshkurta.hydro.ui.profile
 import com.klaudjoshkurta.hydro.ui.components.HydroButton
 import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
 import com.klaudjoshkurta.hydro.ui.components.HydroOutlinedButton
-import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
 
 import androidx.compose.ui.res.stringResource
@@ -15,7 +14,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,12 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,11 +37,24 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.bounceClickable
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
 
 // Keep bitmaps in memory across configuration changes, never in the saved-state Bundle.
 internal class ProfilePhoto(val sticker: ImageBitmap, private val frame: PortraitCrop) {
     fun editCrop() = frame.copyForEditing()
 }
+
+@Composable
+internal fun rememberAvatarState(initial: ProfilePhoto? = null): AvatarState =
+    if (LocalInspectionMode.current) remember { AvatarState(initial) } else viewModel { AvatarState(initial) }
 
 internal class AvatarState(initial: ProfilePhoto? = null) : ViewModel() {
     var photo by mutableStateOf(initial)
@@ -96,15 +104,29 @@ internal class AvatarState(initial: ProfilePhoto? = null) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) {
-    val context = LocalContext.current
-    val app = context.applicationContext as Application
-    val feedback = LocalHapticFeedback.current
+    val feedback = rememberHydroFeedback()
     val focus = LocalFocusManager.current
     var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.bounceClickable(role = Role.Button) {
+            feedback.tap()
+            focus.clearFocus()
+            open = true
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ProfileAvatar(name, color, state.photo?.sticker)
+        Spacer(Modifier.height(Space.x2))
+        Text(if (state.photo == null) stringResource(R.string.add_photo) else stringResource(R.string.change_photo),
+            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    }
+    if (LocalInspectionMode.current) return
+
+    val context = LocalContext.current
+    val app = context.applicationContext as Application
     var captureName by rememberSaveable { mutableStateOf<String?>(null) }
     val directory = File(context.cacheDir, "selfies")
     fun uri(file: File) = FileProvider.getUriForFile(context, "${context.packageName}.selfies", file)
-    fun tap() = feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
     fun dismiss() {
         if (state.loading) return
         state.preview = null
@@ -121,7 +143,7 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
         if (photo != null) state.load(app, photo)
     }
     fun takePhoto() {
-        tap()
+        feedback.tap()
         try {
             directory.mkdirs()
             val file = File.createTempFile("capture-", ".jpg", directory)
@@ -133,28 +155,38 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
             state.error = R.string.camera_unavailable
         }
     }
-    Column(
-        Modifier.clickable(interactionSource = null, indication = PressBounce, role = Role.Button) {
-            tap()
-            focus.clearFocus()
-            open = true
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ProfileAvatar(name, color, state.photo?.sticker)
-        Spacer(Modifier.height(8.dp))
-        Text(if (state.photo == null) stringResource(R.string.add_photo) else stringResource(R.string.change_photo),
-            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-    }
     if (!open) return
+    AvatarSheet(
+        state = state,
+        dismiss = ::dismiss,
+        takePhoto = ::takePhoto,
+        choosePhoto = {
+            feedback.tap()
+            try {
+                gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+            } catch (_: Exception) {
+                state.error = R.string.picker_failed
+            }
+        },
+    )
+}
+
+@Composable
+private fun AvatarSheet(
+    state: AvatarState,
+    dismiss: () -> Unit,
+    takePhoto: () -> Unit,
+    choosePhoto: () -> Unit,
+) {
+    val feedback = rememberHydroFeedback()
     HydroBottomSheet(
-        onDismissRequest = ::dismiss,
+        onDismissRequest = dismiss,
         sheetGesturesEnabled = !state.loading && state.crop == null,
     ) { closeThen ->
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Space.x6).padding(bottom = Space.x6),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.x3),
         ) {
             val preview = state.preview
             val crop = state.crop
@@ -166,16 +198,16 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                     Text(if (crop == null) stringResource(R.string.opening_photo) else stringResource(R.string.creating_sticker))
                 }
                 preview != null && crop != null -> {
-                    Image(preview, stringResource(R.string.sticker_preview), Modifier.size(240.dp).stickerPop())
+                    Image(preview, stringResource(R.string.sticker_preview), Modifier.size(HydroStickers.avatarPreviewSize).stickerPop())
                     HydroButton(onClick = {
-                        tap()
+                        feedback.tap()
                         closeThen {
                             state.photo = ProfilePhoto(preview, crop)
                             dismiss()
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.use_sticker)) }
                     HydroTextButton(onClick = {
-                        tap()
+                        feedback.tap()
                         state.preview = null
                     }) { Text(stringResource(R.string.adjust_photo)) }
                 }
@@ -183,11 +215,11 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                     CropControls(crop)
                     state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                     HydroButton(onClick = {
-                        tap()
+                        feedback.tap()
                         state.createSticker()
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_sticker)) }
                     HydroTextButton(onClick = {
-                        tap()
+                        feedback.tap()
                         state.crop = null
                         state.error = null
                     }) { Text(stringResource(R.string.choose_another)) }
@@ -197,22 +229,15 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                     Text(stringResource(R.string.local_processing), style = MaterialTheme.typography.bodyMedium)
                     state.photo?.let { photo ->
                         HydroButton(onClick = {
-                            tap()
+                            feedback.tap()
                             state.error = null
                             state.crop = photo.editCrop()
                         }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.adjust_crop)) }
                     }
-                    HydroButton(onClick = ::takePhoto, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.take_selfie)) }
-                    HydroOutlinedButton(onClick = {
-                        tap()
-                        try {
-                            gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                        } catch (_: Exception) {
-                            state.error = R.string.picker_failed
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.choose_gallery)) }
+                    HydroButton(onClick = takePhoto, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.take_selfie)) }
+                    HydroOutlinedButton(onClick = choosePhoto, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.choose_gallery)) }
                     HydroTextButton(onClick = {
-                        tap()
+                        feedback.tap()
                         closeThen {
                             state.photo = null
                             dismiss()
@@ -221,5 +246,21 @@ internal fun AvatarEditor(name: String, color: AvatarColor, state: AvatarState) 
                 }
             }
         }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun AvatarEditorPreview() {
+    PreviewSurface {
+        AvatarEditor(PreviewData.name, AvatarColor.Lavender, rememberAvatarState())
+    }
+}
+
+@HydroPreview
+@Composable
+private fun AvatarSheetPreview() {
+    PreviewSurface {
+        AvatarSheet(rememberAvatarState(), dismiss = {}, takePhoto = {}, choosePhoto = {})
     }
 }

@@ -7,7 +7,6 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,8 +19,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import android.graphics.BitmapFactory
+import androidx.compose.ui.platform.LocalResources
 
 internal class PortraitCrop(private val source: Bitmap) {
     val image = source.asImageBitmap()
@@ -71,8 +76,8 @@ internal fun CropControls(crop: PortraitCrop) {
     val cropPreviewLabel = stringResource(R.string.crop_preview)
     Text(stringResource(R.string.crop_help), style = MaterialTheme.typography.bodyMedium)
     Canvas(
-        Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f)
-            .clip(CircleShape)
+        Modifier.widthIn(max = HydroSizes.portraitCropMaxWidth).fillMaxWidth().aspectRatio(1f)
+            .clip(HydroShapes.circle)
             .semantics { contentDescription = cropPreviewLabel }
             .pointerInput(crop) {
                 detectTransformGestures { centroid, pan, scale, _ ->
@@ -89,15 +94,29 @@ internal fun CropControls(crop: PortraitCrop) {
             dstSize = IntSize(width, width),
         )
     }
-    Row(Modifier.widthIn(max = 320.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.widthIn(max = HydroSizes.portraitCropMaxWidth).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("%.1f×".format(crop.zoom), style = MaterialTheme.typography.labelLarge)
         Slider(
             value = crop.zoom,
             onValueChange = { crop.transform(it) },
             valueRange = 1f..4f,
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+            modifier = Modifier.weight(1f).padding(horizontal = Space.x3)
                 .semantics { contentDescription = photoZoomLabel },
         )
         HydroTextButton(onClick = crop::reset) { Text(stringResource(R.string.reset)) }
+    }
+}
+
+@HydroPreview
+@Composable
+private fun CropControlsPreview() {
+    PreviewSurface {
+        val resources = LocalResources.current
+        val crop = remember(resources) {
+            PortraitCrop(BitmapFactory.decodeResource(resources, R.drawable.fish_goldfish))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CropControls(crop)
+        }
     }
 }

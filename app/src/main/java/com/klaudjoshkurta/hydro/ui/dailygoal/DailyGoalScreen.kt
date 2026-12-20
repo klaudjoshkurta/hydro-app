@@ -5,6 +5,9 @@ import com.klaudjoshkurta.hydro.R
 import androidx.compose.runtime.Composable
 import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.ui.customamount.AmountEntryScreen
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
 
 @Composable
 fun DailyGoalScreen(
@@ -21,4 +24,12 @@ fun DailyGoalScreen(
         onNavigateBack = onNavigateBack,
         onConfirm = onSave,
     )
+}
+
+@HydroPreview
+@Composable
+private fun DailyGoalScreenPreview() {
+    PreviewSurface {
+        DailyGoalScreen(goalMl = PreviewData.goalMl, onNavigateBack = {}, onSave = {})
+    }
 }

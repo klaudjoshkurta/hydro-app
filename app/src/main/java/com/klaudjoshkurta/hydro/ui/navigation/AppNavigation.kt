@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,9 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -48,10 +44,7 @@ import com.klaudjoshkurta.hydro.ui.profile.ProfileScreen
 import com.klaudjoshkurta.hydro.ui.settings.SettingsScreen
 import com.klaudjoshkurta.hydro.ui.settings.ThemeMode
 import com.klaudjoshkurta.hydro.ui.theme.HydroTheme
-
-private object SilentHaptics : HapticFeedback {
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
-}
+import com.klaudjoshkurta.hydro.ui.components.ProvideHydroHaptics
 
 @Composable
 fun AppNavigation(
@@ -76,7 +69,7 @@ fun AppNavigation(
         }
     }
     HydroTheme(darkTheme = dark) {
-        CompositionLocalProvider(LocalHapticFeedback provides if (haptics) LocalHapticFeedback.current else SilentHaptics) {
+        ProvideHydroHaptics(enabled = haptics) {
             NavigationContent(startDestination, modifier, theme, { theme = it }, haptics, { haptics = it })
         }
     }

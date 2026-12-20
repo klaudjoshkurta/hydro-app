@@ -2,18 +2,15 @@ package com.klaudjoshkurta.hydro.ui.history
 
 import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import com.klaudjoshkurta.hydro.ui.components.HydroTextButton
-import com.klaudjoshkurta.hydro.ui.components.PressBounce
 import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -28,12 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.utils.StickerImage
 import com.klaudjoshkurta.hydro.utils.stickerPop
@@ -42,6 +35,19 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
+import com.klaudjoshkurta.hydro.ui.theme.Space
+import com.klaudjoshkurta.hydro.ui.theme.HydroType
+import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
+import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
+import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
+import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
+import com.klaudjoshkurta.hydro.ui.components.bounceClickable
+import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
+import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
+import com.klaudjoshkurta.hydro.ui.preview.PreviewData
+import com.klaudjoshkurta.hydro.ui.home.components.rememberCarouselStickers
+import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
 
 // Use local calendar days as keys, independent of the length of a daylight-saving day.
 private const val DAY_MS = 86_400_000L
@@ -92,8 +98,7 @@ internal fun HistoryScreen(
     onNavigateBack: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val feedback = LocalHapticFeedback.current
-    fun tap() = feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+    val feedback = rememberHydroFeedback()
     var selected by rememberSaveable(today) { mutableLongStateOf(today) }
     var showDetails by rememberSaveable(today) { mutableStateOf(false) }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
@@ -113,18 +118,18 @@ internal fun HistoryScreen(
         }.toList()
     }
     fun select(day: Long) {
-        tap()
+        feedback.tap()
         selected = day
         showDetails = true
     }
-    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+    WithoutRipple {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
                     title = { Text(stringResource(R.string.history)) },
                     navigationIcon = {
                         HydroIconButton(onClick = {
-                            tap()
+                            feedback.tap()
                             onNavigateBack()
                         }) {
                             Icon(painterResource(R.drawable.ic_arrow_right), stringResource(R.string.back), Modifier.rotate(180f))
@@ -133,7 +138,7 @@ internal fun HistoryScreen(
                     actions = {
                         HydroTextButton(
                             onClick = {
-                                tap()
+                                feedback.tap()
                                 selected = today
                                 scope.launch { listState.animateScrollToItem(0) }
                             },
@@ -146,9 +151,9 @@ internal fun HistoryScreen(
         ) { padding ->
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = Space.x4),
+                contentPadding = PaddingValues(vertical = Space.x5),
+                verticalArrangement = Arrangement.spacedBy(Space.x7),
             ) {
                 items(months, key = { it.start }) { month ->
                     MonthGrid(month, selected, firstDay..today, totals, goalMl, ::select)
@@ -189,24 +194,24 @@ private fun DailyIntakeSheet(
     HydroBottomSheet(onDismissRequest = onDismiss) {
         val intake = drinks.sumOf { it.amountMl }
         val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-        val feedback = LocalHapticFeedback.current
+        val feedback = rememberHydroFeedback()
         var editing by rememberSaveable { mutableStateOf<Int?>(null) }
         val ordered = remember(drinks) { drinks.indices.reversed().sortedByDescending { drinks[it].timeMillis } }
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = Space.x6, end = Space.x6, bottom = Space.x6),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
-                Text("$intake ml", style = MaterialTheme.typography.displaySmall,
-                    color = colors.primary, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(4.dp))
+                Text(title, style = HydroType.sectionTitle)
+                Spacer(Modifier.height(Space.x3))
+                Text("$intake ml", style = HydroType.displaySmallBold,
+                    color = colors.primary)
+                Spacer(Modifier.height(Space.x1))
                 Text(stringResource(R.string.goal_percent, intake * 100L / goalMl, goalMl), style = MaterialTheme.typography.bodyLarge)
                 LinearProgressIndicator(
                     progress = { (intake.toFloat() / goalMl).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Space.x4),
                     color = if (intake >= goalMl) colors.secondary else colors.primary,
                 )
                 if (drinks.isEmpty()) {
@@ -221,7 +226,7 @@ private fun DailyIntakeSheet(
             items(ordered) { index ->
                 val drink = drinks[index]
                 IntakeRow(drink, timeFormat.format(drink.timeMillis), stickers) {
-                    feedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    feedback.tap()
                     editing = index
                 }
             }
@@ -245,24 +250,23 @@ private fun DailyIntakeSheet(
 private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitmap>?, onClick: () -> Unit) {
     val container = drink.container
     val sticker = stickers?.getOrNull(container?.ordinal ?: stickers.lastIndex)
-    val size = if (container == null) 36.dp else 56.dp
+    val spec = if (container == null) HydroStickers.historyCustom else HydroStickers.history
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clickable(interactionSource = null, indication = PressBounce, role = Role.Button, onClickLabel = stringResource(R.string.edit_drink), onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .bounceClickable(role = Role.Button, onClickLabel = stringResource(R.string.edit_drink), onClick = onClick)
+            .padding(vertical = Space.compactGap),
+        horizontalArrangement = Arrangement.spacedBy(Space.x3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(HydroStickers.history.size), contentAlignment = Alignment.Center) {
             if (sticker != null) {
-                Image(sticker, null, Modifier.size(size).stickerPop())
+                Image(sticker, null, Modifier.size(spec.size).stickerPop())
             } else {
-                StickerImage(container?.drawableRes() ?: R.drawable.ic_plus, null, size,
-                    outlineWidth = 2.dp, shadowBlur = 2.dp, shadowOffsetY = 1.dp)
+                StickerImage(container?.drawableRes() ?: R.drawable.ic_plus, null, spec)
             }
         }
         Column(Modifier.weight(1f)) {
-            Text("${drink.amountMl} ml", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("${drink.amountMl} ml", style = HydroType.rowTitle)
             Text(container?.label() ?: stringResource(R.string.custom_amount), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -284,10 +288,9 @@ private fun MonthGrid(
         Text(
             month.title,
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
+            style = HydroType.sectionTitle,
         )
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = Space.x3)) {
             month.weekdays.forEach { label ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
@@ -321,8 +324,8 @@ private fun MonthGrid(
 private fun DayCell(number: Int, amount: Int, goal: Int, isSelected: Boolean, available: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.fillMaxWidth().height(52.dp)
-            .clickable(interactionSource = null, indication = PressBounce, enabled = available, role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().height(HydroSizes.calendarDayHeight)
+            .bounceClickable(enabled = available, role = Role.Button, onClick = onClick)
             .semantics {
                 selected = isSelected
                 if (available) stateDescription = "$amount ml"
@@ -330,15 +333,15 @@ private fun DayCell(number: Int, amount: Int, goal: Int, isSelected: Boolean, av
         contentAlignment = Alignment.Center,
     ) {
         if (available) {
-            Canvas(Modifier.size(38.dp)) {
-                val stroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            Canvas(Modifier.size(HydroSizes.calendarProgressRing)) {
+                val stroke = Stroke(width = HydroSizes.calendarProgressStroke.toPx(), cap = StrokeCap.Round)
                 drawCircle(colors.outlineVariant.copy(alpha = 0.55f), style = stroke)
                 drawArc(if (amount >= goal) colors.secondary else colors.primary, -90f,
                     360f * (amount.toFloat() / goal).coerceAtMost(1f), false, style = stroke)
             }
         }
         Box(
-            Modifier.size(32.dp).background(if (isSelected) colors.primary else androidx.compose.ui.graphics.Color.Transparent, CircleShape),
+            Modifier.size(HydroSizes.calendarSelection).background(if (isSelected) colors.primary else androidx.compose.ui.graphics.Color.Transparent, HydroShapes.circle),
             contentAlignment = Alignment.Center,
         ) {
             Text("$number", style = MaterialTheme.typography.labelLarge, color = when {
@@ -346,6 +349,84 @@ private fun DayCell(number: Int, amount: Int, goal: Int, isSelected: Boolean, av
                 !available -> colors.onSurface.copy(alpha = 0.35f)
                 else -> colors.onSurface
             })
+        }
+    }
+}
+
+private const val PreviewDay = 20287L // July 18, 2025
+private val previewDrinks: List<IntakeEntry>
+    get() = listOf(
+        IntakeEntry(250, DrinkContainer.GLASS, PreviewDay * 86_400_000L + 8 * 3_600_000L),
+        IntakeEntry(500, DrinkContainer.BOTTLE, PreviewDay * 86_400_000L + 11 * 3_600_000L),
+        IntakeEntry(300, null, PreviewDay * 86_400_000L + 14 * 3_600_000L),
+    )
+
+@HydroPreview
+@Composable
+private fun HistoryScreenPreview() {
+    PreviewSurface {
+        HistoryScreen(
+            today = PreviewDay,
+            history = mapOf(PreviewDay to previewDrinks),
+            sessionStart = PreviewDay,
+            onDayChanged = { _, _ -> },
+            stickers = null,
+            goalMl = PreviewData.goalMl,
+            onNavigateBack = {},
+        )
+    }
+}
+
+@HydroPreview
+@Composable
+private fun DailyIntakeSheetPreview() {
+    PreviewSurface {
+        DailyIntakeSheet(
+            title = "Friday, July 18",
+            drinks = previewDrinks,
+            stickers = rememberCarouselStickers(),
+            goalMl = PreviewData.goalMl,
+            isSample = false,
+            onChange = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@HydroPreview
+@Composable
+private fun MonthGridPreview() {
+    PreviewSurface {
+        MonthGrid(
+            month = Month(PreviewDay, Locale.US),
+            selected = PreviewDay,
+            availableDays = (PreviewDay - 60)..PreviewDay,
+            totals = mapOf(PreviewDay to 1050, PreviewDay - 1 to 2000, PreviewDay - 2 to 600),
+            goalMl = PreviewData.goalMl,
+            onSelect = {},
+        )
+    }
+}
+
+@HydroPreview
+@Composable
+private fun IntakeRowPreview() {
+    PreviewSurface {
+        IntakeRow(previewDrinks.first(), time = "08:00", stickers = null, onClick = {})
+    }
+}
+
+@HydroPreview
+@Composable
+private fun DayCellsPreview() {
+    PreviewSurface {
+        Row {
+            listOf(0, 750, 2000, 1350, 0).forEachIndexed { index, amount ->
+                Box(Modifier.weight(1f)) {
+                    DayCell(index + 1, amount, PreviewData.goalMl, isSelected = index == 3,
+                        available = index < 4, onClick = {})
+                }
+            }
         }
     }
 }
