@@ -52,6 +52,7 @@ import com.klaudjoshkurta.hydro.ui.home.components.AnimatedFishbowl
 import com.klaudjoshkurta.hydro.ui.home.components.DailyIntakeHeader
 import com.klaudjoshkurta.hydro.ui.home.components.rememberIntakeAnimation
 import com.klaudjoshkurta.hydro.ui.home.components.FishPickerSheet
+import com.klaudjoshkurta.hydro.ui.home.components.GoalCelebration
 import com.klaudjoshkurta.hydro.ui.home.components.artworkRes
 import com.klaudjoshkurta.hydro.ui.home.components.RippleFreeButton
 import com.klaudjoshkurta.hydro.utils.renderIconSticker
@@ -101,6 +102,8 @@ internal fun rememberFishbowlSticker(): FishbowlArtwork? {
 fun HomeScreen(
     fishbowl: FishbowlArtwork?,
     waterMl: Int,
+    celebrateGoal: Boolean,
+    onCelebrationStarted: () -> Unit,
     goalMl: Int,
     onEditGoal: () -> Unit,
     onAddWater: (DrinkContainer) -> Unit,
@@ -224,6 +227,10 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        if (sheetVisible && !showAddSheet && !pickingFish) {
+            GoalCelebration(celebrateGoal, onCelebrationStarted)
         }
 
         if (pickingFish && fishStickers != null && sheetVisible) {

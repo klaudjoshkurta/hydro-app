@@ -10,6 +10,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -104,10 +105,14 @@ private fun NavigationContent(
     val sessionStart = rememberSaveable { today }
     var history by rememberSaveable { mutableStateOf(mapOf(today to emptyList<IntakeEntry>())) }
     val waterMl = history[today].orEmpty().sumOf { it.amountMl }
+    var goalMl by rememberSaveable { mutableIntStateOf(UserProfile.DEFAULT_DAILY_GOAL_ML) }
+    var celebrateGoal by remember(today) { mutableStateOf(false) }
     fun addWater(entry: IntakeEntry) {
+        if (waterMl < goalMl && waterMl + entry.amountMl >= goalMl) {
+            celebrateGoal = true
+        }
         history = history + (today to (history[today].orEmpty() + entry))
     }
-    var goalMl by rememberSaveable { mutableIntStateOf(UserProfile.DEFAULT_DAILY_GOAL_ML) }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     NavDisplay(
@@ -140,6 +145,8 @@ private fun NavigationContent(
                 HomeScreen(
                     fishbowl = fishbowl,
                     waterMl = waterMl,
+                    celebrateGoal = celebrateGoal,
+                    onCelebrationStarted = { celebrateGoal = false },
                     goalMl = goalMl,
                     onEditGoal = { backStack.add(DailyGoalRoute) },
                     onAddWater = { addWater(IntakeEntry(it.amountMl, it)) },
