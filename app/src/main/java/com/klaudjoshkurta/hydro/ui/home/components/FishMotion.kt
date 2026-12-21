@@ -29,13 +29,14 @@ internal data class FishPose(
 )
 
 @Composable
-internal fun rememberFishMotion(species: BowlFish): State<FishPose> {
+internal fun rememberFishMotion(species: BowlFish, running: Boolean): State<FishPose> {
     val pose = remember { mutableStateOf(FishPose()) }
-    if (LocalInspectionMode.current) return pose
-    LaunchedEffect(species) {
+    val path = remember(species) { SwimPath() }
+    if (!running || LocalInspectionMode.current) return pose
+    LaunchedEffect(path) {
         while (isActive) {
             val start = pose.value
-            val move = when (species) {
+            val move = path.move ?: when (species) {
                 BowlFish.JELLYFISH -> pulse(start, jellyfish = true)
                 BowlFish.OCTOPUS -> pulse(start, jellyfish = false)
                 BowlFish.GOLDFISH -> glide(start, SwimStyle.Goldfish)
@@ -44,13 +45,24 @@ internal fun rememberFishMotion(species: BowlFish): State<FishPose> {
                 BowlFish.PUFFERFISH -> glide(start, SwimStyle.Pufferfish)
                 BowlFish.AXOLOTL -> glide(start, SwimStyle.Axolotl)
             }
-            animate(0f, 1f, animationSpec = HydroMotion.Fish.swim(move.durationMs)) { t, _ ->
+            path.move = move
+            val remaining = (move.durationMs * (1f - path.progress)).toInt().coerceAtLeast(1)
+            animate(path.progress, 1f, animationSpec = HydroMotion.Fish.swim(remaining)) { t, _ ->
+                path.progress = t
                 pose.value = move.sample(t)
             }
+            path.move = null
+            path.progress = 0f
             delay(move.pauseMs)
         }
     }
     return pose
+}
+
+// Keep the interrupted curve across pauses without observing its progress in composition.
+private class SwimPath {
+    var move: Move? = null
+    var progress = 0f
 }
 
 private class Move(val durationMs: Int, val pauseMs: Long, val sample: (Float) -> FishPose)

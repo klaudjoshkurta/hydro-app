@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -135,6 +136,12 @@ internal fun DailyIntakeHeader(
     }
 }
 
+private class DigitRoll(old: Int, next: Int) {
+    val first = old % 10
+    // A carry can bring the same digit back after one complete turn.
+    val steps = if (next == old) 0 else (next - old - 1) % 10 + 1
+}
+
 @Composable
 private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterUnit) {
     // Capture the previous reading once, before the bowl starts its next rise.
@@ -142,16 +149,27 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
     val start = formatWaterAmount(startMl.roundToInt(), unit).substringBefore(' ')
     val formatted = formatWaterAmount(totalMl, unit)
     val end = formatted.substringBefore(' ')
-    val startValue = start.toInt()
-    val endValue = end.toInt()
+    val rolls = remember(start, end) {
+        var old = start.toInt()
+        var next = end.toInt()
+        Array(end.length) {
+            val roll = DigitRoll(old, next)
+            old /= 10
+            next /= 10
+            roll
+        }
+    }
     val measurer = rememberTextMeasurer(cacheSize = 12)
     val amountColor = MaterialTheme.colorScheme.primary
     val style = HydroType.intakeAmount.copy(color = amountColor)
-    val digits = (0..9).map { measurer.measure(it.toString(), style) }
-    val suffix = measurer.measure(
-        formatted.substringAfter(' '),
-        HydroType.intakeUnit.copy(color = amountColor),
-    )
+    // Retain layouts across intake changes, but observe font resolution inside measurement.
+    val digits = remember(measurer, style) {
+        derivedStateOf { (0..9).map { measurer.measure(it.toString(), style) } }
+    }.value
+    val unitText = formatted.substringAfter(' ')
+    val suffix = remember(measurer, unitText, amountColor) {
+        derivedStateOf { measurer.measure(unitText, HydroType.intakeUnit.copy(color = amountColor)) }
+    }.value
     val cellWidth = digits.maxOf { it.size.width }.toFloat()
     val cellHeight = digits.maxOf { it.size.height }.toFloat()
     val height = with(LocalDensity.current) { cellHeight.toDp().coerceAtMost(HydroSizes.intakeDigitsMaxHeight) }
@@ -162,8 +180,12 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
             endY = cellHeight,
         )
     }
+    // Only the moving digits use the DstIn edge mask.
+    val rolling by remember(animation, startMl, totalMl) {
+        derivedStateOf { totalMl > startMl && animation.amountMl < totalMl }
+    }
     Canvas(Modifier.fillMaxWidth().height(height).graphicsLayer {
-        compositingStrategy = CompositingStrategy.Offscreen
+        compositingStrategy = if (rolling) CompositingStrategy.Offscreen else CompositingStrategy.Auto
     }) {
         val progress = if (totalMl > startMl) {
             ((animation.amountMl - startMl) / (totalMl - startMl)).coerceIn(0f, 1f)
@@ -178,15 +200,11 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
             drawText(suffix, topLeft = Offset(right + gap, top + digits[0].firstBaseline - suffix.firstBaseline))
             val left = right - end.length * cellWidth
             clipRect(left, top, right, top + cellHeight) {
-                var place = 1
-                for (i in end.indices) {
-                    val old = startValue / place
-                    val next = endValue / place
-                    // A carry can bring the same digit back after one complete turn.
-                    val steps = if (next == old) 0 else (next - old - 1) % 10 + 1
+                for (i in rolls.indices) {
+                    val roll = rolls[i]
                     val delay = minOf(i, 4) * 0.035f
                     val fraction = ((progress - delay) / 0.86f).coerceIn(0f, 1f)
-                    val position = (old % 10) + steps * fraction
+                    val position = roll.first + roll.steps * fraction
                     val digit = position.toInt()
                     val alpha = if (i >= start.length) expansion else 1f
                     translate(right - (i + 1) * cellWidth, top - (position - digit) * cellHeight) {
@@ -195,7 +213,6 @@ private fun RollingAmount(animation: IntakeAnimation, totalMl: Int, unit: WaterU
                             drawText(digits[(digit + 1) % 10], topLeft = Offset(0f, cellHeight), alpha = alpha)
                         }
                     }
-                    place *= 10
                 }
                 if (progress < 1f) {
                     translate(left, top) {

@@ -16,7 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -67,6 +73,7 @@ internal fun AnimatedFishbowl(
     waterMl: Int,
     goalMl: Int,
     animation: IntakeAnimation,
+    isForeground: Boolean,
     showMessages: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -78,9 +85,15 @@ internal fun AnimatedFishbowl(
     }
 
     val canSwim by remember(animation, goalMl) { derivedStateOf { level >= FishThreshold } }
-    val swim = if (canSwim) rememberFishMotion(selectedFish) else null
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val active = isForeground && (LocalInspectionMode.current || lifecycleState == Lifecycle.State.RESUMED)
+    val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
+    val fish = artwork.fish[selectedFish]
+    val swim = if (canSwim && fish != null) {
+        rememberFishMotion(selectedFish, running = active && motionScale?.scaleFactor != 0f)
+    } else null
     val fishAlpha by animateFloatAsState(
-        if (canSwim) 1f else 0f, HydroMotion.Fish.arrival, label = "Fish arrival",
+        if (swim != null) 1f else 0f, HydroMotion.Fish.arrival, label = "Fish arrival",
     )
     val waterline = remember(animation, goalMl) {
         derivedStateOf {
@@ -93,82 +106,30 @@ internal fun AnimatedFishbowl(
             }
         }
     }
-    val surface = remember { Path() }
-    val fill = remember { Path() }
     val side = artwork.water.width
     val inset = (artwork.bowl.width - side) / 2
     val unit = side / 380f
-    val rimCover = remember(artwork) {
-        Brush.verticalGradient(
-            colors = listOf(Color(0xFF78ACF7), Color(0x0078ACF7)),
-            startY = inset + 184f * unit,
-            endY = inset + 201f * unit,
-        )
-    }
-    val fish = artwork.fish.getValue(selectedFish)
     val fishName = selectedFish.displayName()
+    fun swimSurface() = waterline.value + abs(ripple) * 9f
     BoxWithConstraints(modifier.stickerPop()) {
         Image(artwork.bowl, null, Modifier.matchParentSize())
-        // Isolate the water so its transparent plant, stones and highlights mask the ripple too.
-        Canvas(Modifier.matchParentSize().graphicsLayer {
-            compositingStrategy = CompositingStrategy.Offscreen
+        // Composite the fish against the water's alpha, never the opaque bowl underneath.
+        Box(Modifier.matchParentSize().graphicsLayer {
+            compositingStrategy = if (swim != null) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         }) {
-            if (level <= 0f) return@Canvas
-            scale(size.width / artwork.bowl.width, pivot = Offset.Zero) {
-                // Fit the surface to the curved glass in the artwork's 380-unit grid.
-                val motion = sin(animation.phase * PI).toFloat()
-                val original = (1f - (1f - level) * 25f - motion).coerceIn(0f, 1f)
-                val offset = IntOffset(inset, inset)
-                val bounds = IntSize(side, side)
-                if (original == 1f) {
-                    drawImage(artwork.water, dstOffset = offset, dstSize = bounds)
-                    swim?.let { drawFish(fish, it.value, fishAlpha, FullSurfaceY, inset, unit) }
-                    return@scale
-                }
-                val height = waterline.value
-                val dy = (height - 211f) / 115f
-                val radius = 116f * sqrt(1f - dy * dy) * unit
-                val center = inset + 185f * unit
-                val y = inset + height * unit
-                val depth = radius * 0.17f
-                val tilt = ripple * 9f * unit
-                val left = center - radius
-                val right = center + radius
-                surface.reset()
-                surface.moveTo(left, y + tilt)
-                surface.cubicTo(
-                    left, y - depth + tilt, right, y - depth - tilt, right, y - tilt,
-                )
-                fill.reset()
-                fill.addPath(surface)
-                fill.lineTo((inset + side).toFloat(), y - tilt)
-                fill.lineTo((inset + side).toFloat(), (inset + side).toFloat())
-                fill.lineTo(inset.toFloat(), (inset + side).toFloat())
-                fill.lineTo(inset.toFloat(), y + tilt)
-                fill.close()
-                surface.cubicTo(
-                    right, y + depth - tilt, left, y + depth + tilt, left, y + tilt,
-                )
-                surface.close()
-                clipPath(fill) {
-                    drawImage(artwork.water, dstOffset = offset, dstSize = bounds)
-                }
-                // Cover the fixed waterline in the asset before drawing the moving one.
-                drawRect(
-                    rimCover, size = Size(artwork.bowl.width.toFloat(), inset + 201f * unit),
-                    blendMode = BlendMode.SrcAtop,
-                )
-                drawPath(surface, Color(0xFFB4DEFF), alpha = 0.35f, blendMode = BlendMode.SrcAtop)
-                drawPath(
-                    surface, Color(0xFF211D1A),
-                    style = Stroke(width = 3.5f * unit),
-                    blendMode = BlendMode.SrcAtop,
-                )
-                if (original > 0f) {
-                    drawImage(artwork.water, dstOffset = offset, dstSize = bounds, alpha = original)
-                }
-                swim?.let {
-                    drawFish(fish, it.value, fishAlpha, height + abs(ripple) * 9f, inset, unit)
+            WaterLayer(
+                artwork = artwork,
+                animation = animation,
+                levelFraction = { level },
+                waterline = { waterline.value },
+                ripple = { ripple },
+                modifier = Modifier.matchParentSize(),
+            )
+            if (swim != null && fish != null) {
+                Canvas(Modifier.matchParentSize()) {
+                    scale(size.width / artwork.bowl.width, pivot = Offset.Zero) {
+                        drawFish(fish, swim.value, fishAlpha, swimSurface(), inset, unit)
+                    }
                 }
             }
         }
@@ -177,7 +138,7 @@ internal fun AnimatedFishbowl(
             Box(
                 Modifier.align(Alignment.Center)
                     .absoluteOffset {
-                        val center = swim.value.position(waterline.value + abs(ripple) * 9f)
+                        val center = swim.value.position(swimSurface())
                         IntOffset(
                             ((center.x - 190f) * pixelsPerUnit).roundToInt(),
                             ((center.y - 190f) * pixelsPerUnit).roundToInt(),
@@ -193,17 +154,99 @@ internal fun AnimatedFishbowl(
                         onClick = onFishClick,
                     ),
             )
-        }
-        if (swim != null) {
             FishMessage(
-                enabled = showMessages,
+                enabled = active && showMessages,
                 species = selectedFish,
                 waterMl = waterMl,
                 goalMl = goalMl,
-                position = { swim.value.position(waterline.value + abs(ripple) * 9f) },
+                position = { swim.value.position(swimSurface()) },
                 artworkFraction = side.toFloat() / artwork.bowl.width,
                 modifier = Modifier.matchParentSize(),
             )
+        }
+    }
+}
+
+// This layer only observes intake changes. Swimming reuses the composited water.
+@Composable
+private fun WaterLayer(
+    artwork: FishbowlArtwork,
+    animation: IntakeAnimation,
+    levelFraction: () -> Float,
+    waterline: () -> Float,
+    ripple: () -> Float,
+    modifier: Modifier,
+) {
+    val surface = remember { Path() }
+    val fill = remember { Path() }
+    val side = artwork.water.width
+    val inset = (artwork.bowl.width - side) / 2
+    val unit = side / 380f
+    val surfaceStroke = remember(unit) { Stroke(width = 3.5f * unit) }
+    val rimCover = remember(artwork) {
+        Brush.verticalGradient(
+            colors = listOf(Color(0xFF78ACF7), Color(0x0078ACF7)),
+            startY = inset + 184f * unit,
+            endY = inset + 201f * unit,
+        )
+    }
+    Canvas(modifier.graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+    }) {
+        val level = levelFraction()
+        if (level <= 0f) return@Canvas
+        scale(size.width / artwork.bowl.width, pivot = Offset.Zero) {
+            // Fit the surface to the curved glass in the artwork's 380-unit grid.
+            val motion = sin(animation.phase * PI).toFloat()
+            val original = (1f - (1f - level) * 25f - motion).coerceIn(0f, 1f)
+            val offset = IntOffset(inset, inset)
+            val bounds = IntSize(side, side)
+            if (original == 1f) {
+                drawImage(artwork.water, dstOffset = offset, dstSize = bounds)
+                return@scale
+            }
+            val height = waterline()
+            val dy = (height - 211f) / 115f
+            val radius = 116f * sqrt(1f - dy * dy) * unit
+            val center = inset + 185f * unit
+            val y = inset + height * unit
+            val depth = radius * 0.17f
+            val tilt = ripple() * 9f * unit
+            val left = center - radius
+            val right = center + radius
+            surface.reset()
+            surface.moveTo(left, y + tilt)
+            surface.cubicTo(
+                left, y - depth + tilt, right, y - depth - tilt, right, y - tilt,
+            )
+            fill.reset()
+            fill.addPath(surface)
+            fill.lineTo((inset + side).toFloat(), y - tilt)
+            fill.lineTo((inset + side).toFloat(), (inset + side).toFloat())
+            fill.lineTo(inset.toFloat(), (inset + side).toFloat())
+            fill.lineTo(inset.toFloat(), y + tilt)
+            fill.close()
+            surface.cubicTo(
+                right, y + depth - tilt, left, y + depth + tilt, left, y + tilt,
+            )
+            surface.close()
+            clipPath(fill) {
+                drawImage(artwork.water, dstOffset = offset, dstSize = bounds)
+            }
+            // Cover the fixed waterline in the asset before drawing the moving one.
+            drawRect(
+                rimCover, size = Size(artwork.bowl.width.toFloat(), inset + 201f * unit),
+                blendMode = BlendMode.SrcAtop,
+            )
+            drawPath(surface, Color(0xFFB4DEFF), alpha = 0.35f, blendMode = BlendMode.SrcAtop)
+            drawPath(
+                surface, Color(0xFF211D1A),
+                style = surfaceStroke,
+                blendMode = BlendMode.SrcAtop,
+            )
+            if (original > 0f) {
+                drawImage(artwork.water, dstOffset = offset, dstSize = bounds, alpha = original)
+            }
         }
     }
 }
@@ -251,6 +294,7 @@ private fun AnimatedFishbowlPreview() {
                 waterMl = PreviewData.intakeMl,
                 goalMl = PreviewData.goalMl,
                 animation = rememberIntakeAnimation(PreviewData.intakeMl),
+                isForeground = true,
                 showMessages = true,
                 modifier = Modifier.size(HydroStickers.fishbowl.size),
             )

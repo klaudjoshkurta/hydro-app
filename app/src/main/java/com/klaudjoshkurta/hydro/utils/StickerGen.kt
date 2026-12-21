@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -25,8 +27,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -101,28 +101,17 @@ internal fun StickerImage(
     val textSizePx = with(density) { textSize.toPx() }
     val textSpacingPx = with(density) { textSpacing.roundToPx() }
 
-    val bitmap = rememberArtwork(
-        context,
-        drawableRes,
-        sizePx,
-        text,
-        textSizePx,
-        textColor,
-        textSpacingPx,
-        typeface,
-        finish,
-    ) {
-        createStickerBitmap(
-            context = context,
-            drawableRes = drawableRes,
-            targetSizePx = sizePx,
-            text = text,
-            textSizePx = textSizePx,
-            textColorArgb = textColor.toArgb(),
-            textSpacingPx = textSpacingPx,
-            textTypeface = typeface,
-            finish = finish,
-        )?.asImageBitmap()
+    val cache = LocalStickerCache.current
+    val request = StickerRequest(
+        drawableRes, sizePx, finish,
+        text?.takeUnless { it.isBlank() }?.let {
+            StickerCaption(it, textSizePx, textColor.toArgb(), textSpacingPx, typeface)
+        },
+    )
+    val bitmap = key(cache, request) {
+        // A hit can be displayed on the first frame, even when a lazy item was disposed.
+        val hit = remember { cache?.get(request)?.asImageBitmap() }
+        hit ?: rememberArtwork(context, request) { request.render(context, cache) }
     }
     if (bitmap != null) {
         val imageModifier = if (text.isNullOrBlank()) {
@@ -151,57 +140,42 @@ private fun Bitmap.visibleBottom(): Int {
     return 0
 }
 
-internal fun renderIconSticker(
-    context: Context,
-    @DrawableRes drawableRes: Int,
-    sizePx: Int,
-    finish: StickerPixels,
-): ImageBitmap {
-    val bitmap = createStickerBitmap(
-        context = context,
-        drawableRes = drawableRes,
-        targetSizePx = sizePx,
-        text = null,
-        textSizePx = 0f,
-        textColorArgb = 0,
-        textSpacingPx = 0,
-        textTypeface = Typeface.DEFAULT,
-        finish = finish,
-    )
-    return checkNotNull(bitmap).apply { prepareToDraw() }.asImageBitmap()
+internal data class StickerCaption(
+    val text: String,
+    val sizePx: Float,
+    val colorArgb: Int,
+    val spacingPx: Int,
+    val typeface: Typeface,
+)
+
+internal data class StickerRequest(
+    @DrawableRes val drawableRes: Int,
+    val targetSizePx: Int,
+    val finish: StickerPixels,
+    val caption: StickerCaption? = null,
+) {
+    fun render(context: Context, cache: StickerCache?): ImageBitmap? {
+        fun create() = createStickerBitmap(context)?.apply { prepareToDraw() }
+        val bitmap = if (cache == null) create() else cache.getOrRender(this, ::create)
+        return bitmap?.asImageBitmap()
+    }
 }
 
-private fun createStickerBitmap(
-    context: Context,
-    @DrawableRes drawableRes: Int,
-    targetSizePx: Int,
-    text: String?,
-    textSizePx: Float,
-    textColorArgb: Int,
-    textSpacingPx: Int,
-    textTypeface: Typeface,
-    finish: StickerPixels,
-): Bitmap? {
-    val drawable = ContextCompat.getDrawable(context, drawableRes) ?: return null
-
+private fun StickerRequest.createStickerBitmap(context: Context): Bitmap? {
     val pad = finish.padding
     val contentMaxPx = (targetSizePx - pad * 2).coerceAtLeast(1)
+    val iconBitmap = decodeArtwork(context, drawableRes, contentMaxPx) ?: return null
+    val drawW = iconBitmap.width
+    val drawH = iconBitmap.height
 
-    val intrinsicW = drawable.intrinsicWidth.takeIf { it > 0 } ?: contentMaxPx
-    val intrinsicH = drawable.intrinsicHeight.takeIf { it > 0 } ?: contentMaxPx
-    val scale = minOf(contentMaxPx.toFloat() / intrinsicW, contentMaxPx.toFloat() / intrinsicH)
-    val drawW = (intrinsicW * scale).roundToInt().coerceAtLeast(1)
-    val drawH = (intrinsicH * scale).roundToInt().coerceAtLeast(1)
-
-    val iconBitmap = drawable.toBitmap(width = drawW, height = drawH, config = Bitmap.Config.ARGB_8888)
-
-    val source = if (text.isNullOrBlank()) {
+    val source = if (caption == null) {
         iconBitmap
     } else {
+        val text = caption.text
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            color = textColorArgb
-            textSize = textSizePx
-            typeface = textTypeface
+            color = caption.colorArgb
+            textSize = caption.sizePx
+            typeface = caption.typeface
             textAlign = Paint.Align.CENTER
         }
         val fm = textPaint.fontMetrics
@@ -212,7 +186,7 @@ private fun createStickerBitmap(
         textPaint.getTextBounds(firstLine, 0, firstLine.length, bounds)
         val textTop = if (bounds.isEmpty) fm.ascent else bounds.top.toFloat()
         val iconBottom = iconBitmap.visibleBottom()
-        val firstBaseline = iconBottom + textSpacingPx - textTop
+        val firstBaseline = iconBottom + caption.spacingPx - textTop
         val lastBaseline = firstBaseline + lines.lastIndex * lineHeight
 
         val textBlockW = lines.maxOf { ceil(textPaint.measureText(it)).toInt() }.coerceAtLeast(1) + 4
@@ -236,8 +210,7 @@ private fun createStickerBitmap(
     }
 
     val result = renderStickerBitmap(source, finish)
-    // Drawable.toBitmap can return the bitmap owned by the resource cache.
-    if (source !== (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap) source.recycle()
+    source.recycle()
     return result
 }
 

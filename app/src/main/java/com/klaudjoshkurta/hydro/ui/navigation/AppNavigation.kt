@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,8 +33,7 @@ import com.klaudjoshkurta.hydro.ui.home.HomeScreen
 import com.klaudjoshkurta.hydro.ui.history.HistoryScreen
 import com.klaudjoshkurta.hydro.ui.history.IntakeEntry
 import com.klaudjoshkurta.hydro.ui.history.rememberToday
-import com.klaudjoshkurta.hydro.ui.home.components.rememberCarouselStickers
-import com.klaudjoshkurta.hydro.ui.home.components.rememberFishStickers
+import com.klaudjoshkurta.hydro.ui.home.components.rememberPickerArtwork
 import com.klaudjoshkurta.hydro.ui.home.rememberFishbowlSticker
 import com.klaudjoshkurta.hydro.ui.menu.MenuScreen
 import com.klaudjoshkurta.hydro.ui.onboarding.OnboardingScreen
@@ -48,7 +48,7 @@ import com.klaudjoshkurta.hydro.ui.components.ProvideHydroHaptics
 
 @Composable
 fun AppNavigation(
-    startDestination: NavKey,
+    startDestination: NavKey?,
     modifier: Modifier = Modifier,
 ) {
     var theme by rememberSaveable { mutableStateOf(ThemeMode.System) }
@@ -77,27 +77,34 @@ fun AppNavigation(
 
 @Composable
 private fun NavigationContent(
-    startDestination: NavKey,
+    startDestination: NavKey?,
     modifier: Modifier,
     theme: ThemeMode,
     onThemeChange: (ThemeMode) -> Unit,
     haptics: Boolean,
     onHapticsChange: (Boolean) -> Unit,
 ) {
+    // Both destinations use the bowl. Overlap its decoding with the profile read.
+    var selectedFish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
+    val fishbowl = rememberFishbowlSticker { selectedFish }
+    if (startDestination == null) return
+
     val backStack = rememberNavBackStack(startDestination)
     var fishMessages by rememberSaveable { mutableStateOf(true) }
-    var selectedFish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
     var profileName by rememberSaveable { mutableStateOf("") }
     var avatarColor by rememberSaveable { mutableStateOf(AvatarColor.Lavender) }
     val avatar = viewModel(key = "sessionAvatar") { AvatarState() }
-    val fishbowl = rememberFishbowlSticker()
-    val stickers = rememberCarouselStickers()
-    // Give the water picker priority on cold start.
-    val fishStickers = if (stickers != null) rememberFishStickers() else null
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    val onboarding by remember(backStack) { derivedStateOf { backStack.lastOrNull() == OnboardingRoute } }
+    val pickers = if (fishbowl != null || showAddSheet) {
+        rememberPickerArtwork(fishFirst = onboarding)
+    } else null
     val today = rememberToday()
     val sessionStart = rememberSaveable { today }
     var history by rememberSaveable { mutableStateOf(mapOf(today to emptyList<IntakeEntry>())) }
-    val waterMl = history[today].orEmpty().sumOf { it.amountMl }
+    val waterMl by remember(today) {
+        derivedStateOf { history[today].orEmpty().sumOf { it.amountMl } }
+    }
     var goalMl by rememberSaveable { mutableIntStateOf(UserProfile.DEFAULT_DAILY_GOAL_ML) }
     var celebrateGoal by remember(today) { mutableStateOf(false) }
     fun addWater(entry: IntakeEntry) {
@@ -106,7 +113,6 @@ private fun NavigationContent(
         }
         history = history + (today to (history[today].orEmpty() + entry))
     }
-    var showAddSheet by rememberSaveable { mutableStateOf(false) }
 
     NavDisplay(
         backStack = backStack,
@@ -122,7 +128,9 @@ private fun NavigationContent(
             entry<OnboardingRoute> {
                 OnboardingScreen(
                     fishbowl = fishbowl,
-                    fishStickers = fishStickers,
+                    fishStickers = { pickers?.value?.fish },
+                    fish = selectedFish,
+                    onFishSelected = { selectedFish = it },
                     goalMl = goalMl,
                     onOnboardingComplete = { name, goal, fish, photo ->
                         avatar.photo = photo
@@ -138,13 +146,12 @@ private fun NavigationContent(
                 HomeScreen(
                     fishbowl = fishbowl,
                     waterMl = waterMl,
-                    celebrateGoal = celebrateGoal,
+                    celebrateGoal = { celebrateGoal },
                     onCelebrationStarted = { celebrateGoal = false },
                     goalMl = goalMl,
                     onEditGoal = { backStack.add(DailyGoalRoute) },
                     onAddWater = { addWater(IntakeEntry(it.amountMl, it)) },
-                    stickers = stickers,
-                    fishStickers = fishStickers,
+                    pickers = pickers,
                     showAddSheet = showAddSheet,
                     sheetVisible = backStack.lastOrNull() == HomeRoute,
                     onShowAddSheet = { showAddSheet = it },
@@ -162,7 +169,7 @@ private fun NavigationContent(
                     history = history,
                     sessionStart = sessionStart,
                     onDayChanged = { day, entries -> history = history + (day to entries) },
-                    stickers = stickers,
+                    stickers = pickers?.value?.containers,
                     goalMl = goalMl,
                     onNavigateBack = { backStack.removeLastOrNull() },
                 )

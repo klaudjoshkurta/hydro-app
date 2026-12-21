@@ -57,7 +57,9 @@ import com.klaudjoshkurta.hydro.ui.home.components.rememberFishStickers
 @Composable
 internal fun OnboardingScreen(
     fishbowl: FishbowlArtwork?,
-    fishStickers: List<ImageBitmap>?,
+    fishStickers: () -> List<ImageBitmap>?,
+    fish: BowlFish,
+    onFishSelected: (BowlFish) -> Unit,
     goalMl: Int,
     initialStep: Int = 0,
     onOnboardingComplete: (String, Int, BowlFish, ProfilePhoto?) -> Unit,
@@ -66,7 +68,6 @@ internal fun OnboardingScreen(
     var step by rememberSaveable { mutableIntStateOf(initialStep) }
     var name by rememberSaveable { mutableStateOf("") }
     var goal by rememberSaveable { mutableIntStateOf(goalMl) }
-    var fish by rememberSaveable { mutableStateOf(BowlFish.GOLDFISH) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val holder = rememberSaveableStateHolder()
     val feedback = rememberHydroFeedback()
@@ -130,14 +131,15 @@ internal fun OnboardingScreen(
                                     modifier = Modifier.padding(horizontal = Space.x6, vertical = Space.x3),
                                     textAlign = TextAlign.Center)
                                 val pager = rememberPagerState(initialPage = fish.ordinal) { BowlFish.entries.size }
-                                LaunchedEffect(pager.settledPage) { fish = BowlFish.entries[pager.settledPage] }
-                                if (fishStickers == null) {
+                                LaunchedEffect(pager.settledPage) { onFishSelected(BowlFish.entries[pager.settledPage]) }
+                                val stickers = fishStickers()
+                                if (stickers == null) {
                                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                         CircularProgressIndicator()
                                     }
                                 } else {
                                     val entries = BowlFish.entries.mapIndexed { index, species ->
-                                            CarouselEntry(fishStickers[index], AnnotatedString(species.displayName()), HydroStickers.fishScale)
+                                            CarouselEntry(stickers[index], AnnotatedString(species.displayName()), HydroStickers.fishScale)
                                     }
                                     Box(Modifier.weight(1f).padding(top = Space.x5)) {
                                         StickerCarousel(
@@ -169,6 +171,7 @@ internal fun OnboardingScreen(
                                                     waterMl = 800,
                                                     goalMl = 1000,
                                                     animation = rememberIntakeAnimation(800),
+                                                    isForeground = step == page && !picking,
                                                     showMessages = false,
                                                     modifier = Modifier.matchParentSize(),
                                                 )
@@ -213,8 +216,8 @@ internal fun OnboardingScreen(
                 }
             }
         }
-        if (picking && fishStickers != null) {
-            FishPickerSheet(fishStickers, fish, onSelect = { fish = it }, onDismiss = { picking = false })
+        if (picking) fishStickers()?.let { stickers ->
+            FishPickerSheet(stickers, fish, onSelect = onFishSelected, onDismiss = { picking = false })
         }
     }
 }
@@ -239,9 +242,12 @@ private fun StepHeader(step: Int, onBack: () -> Unit) {
 
 @Composable
 private fun OnboardingSample(step: Int) {
+    val stickers = if (step == 3) rememberFishStickers() else null
     OnboardingScreen(
         fishbowl = if (step == 0) rememberFishbowlSticker() else null,
-        fishStickers = if (step == 3) rememberFishStickers() else null,
+        fishStickers = { stickers },
+        fish = BowlFish.GOLDFISH,
+        onFishSelected = {},
         goalMl = PreviewData.goalMl,
         initialStep = step,
         onOnboardingComplete = { _, _, _, _ -> },

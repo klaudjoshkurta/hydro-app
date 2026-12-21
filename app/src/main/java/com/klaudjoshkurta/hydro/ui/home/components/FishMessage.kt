@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,8 +66,10 @@ private fun BowlFish.encouragements(waterMl: Int, goalMl: Int): List<String> {
         BowlFish.JELLYFISH -> R.array.message_jellyfish_progress
         BowlFish.OCTOPUS -> R.array.message_octopus_progress
     }
-    return androidx.compose.ui.res.stringArrayResource(messages).map {
-        it.format(if (percent >= 75) remaining else percent)
+    val resources = LocalResources.current
+    val argument = if (percent >= 75) remaining else percent
+    return remember(resources, LocalConfiguration.current, messages, argument) {
+        resources.getStringArray(messages).map { it.format(argument) }
     }
 }
 
@@ -103,8 +108,10 @@ internal fun FishMessage(
             delay(HydroMotion.Fish.nextMessageDelayMillis())
         }
     }
-    val opacity by animateFloatAsState(if (visible) 1f else 0f, HydroMotion.Fish.messageFade, label = "Encouragement")
-    if (opacity == 0f || message.isEmpty()) return
+    val opacity = animateFloatAsState(if (visible) 1f else 0f, HydroMotion.Fish.messageFade, label = "Encouragement")
+    // Only the layer needs every fade frame. Remove the bubble once it is transparent.
+    val showing by remember(opacity) { derivedStateOf { opacity.value > 0f } }
+    if (!showing || message.isEmpty()) return
     val ink = Color(0xFF211D1A)
     Box(
         modifier.graphicsLayer {
@@ -112,7 +119,7 @@ internal fun FishMessage(
             val unit = size.width * artworkFraction / 380f
             translationX = (fish.x - 190f) * unit
             translationY = (fish.y - 190f - 32f) * unit - 28.dp.toPx()
-            alpha = opacity
+            alpha = opacity.value
         },
         contentAlignment = Alignment.Center,
     ) {

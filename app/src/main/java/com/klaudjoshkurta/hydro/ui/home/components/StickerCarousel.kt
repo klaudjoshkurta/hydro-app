@@ -148,7 +148,10 @@ internal fun StickerCarousel(
                 .size(HydroSizes.compactAction),
             onClick = { activate(pagerState.currentPage) },
         ) {
-            CarouselActionIcon(if (pagerState.currentPage == editorPage) stringResource(R.string.enter_custom) else confirmLabel) {
+            val customLabel = stringResource(R.string.enter_custom)
+            CarouselActionIcon(label = {
+                if (pagerState.currentPage == editorPage) customLabel else confirmLabel
+            }) {
                 if (editorPage < 0) 0f
                 else 1f - pagerState.getOffsetDistanceInPages(editorPage).absoluteValue.coerceAtMost(1f)
             }
@@ -185,11 +188,11 @@ private fun CarouselTitle(pagerState: PagerState, entries: List<CarouselEntry>) 
 }
 
 @Composable
-private fun CarouselActionIcon(label: String, arrowProgress: () -> Float) {
+private fun CarouselActionIcon(label: () -> String, arrowProgress: () -> Float) {
     val tint = LocalContentColor.current
     Canvas(
         Modifier.size(HydroSizes.confirmIcon).semantics {
-            contentDescription = label
+            contentDescription = label()
         },
     ) {
         // Match the 24-unit viewports of ic_check and ic_arrow_right.
@@ -230,8 +233,8 @@ private fun StickerCarouselPreview() {
 private fun CarouselActionIconsPreview() {
     PreviewSurface {
         Row {
-            CarouselActionIcon("Confirm") { 0f }
-            CarouselActionIcon("Continue") { 1f }
+            CarouselActionIcon({ "Confirm" }) { 0f }
+            CarouselActionIcon({ "Continue" }) { 1f }
         }
     }
 }

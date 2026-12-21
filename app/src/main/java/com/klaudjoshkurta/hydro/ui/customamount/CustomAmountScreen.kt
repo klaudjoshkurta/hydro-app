@@ -56,13 +56,7 @@ internal fun AmountEntryScreen(
 ) {
     var amount by rememberSaveable { mutableIntStateOf(initialAmount) }
     var replaceOnDigit by rememberSaveable { mutableStateOf(initialAmount != 0) }
-    val valid = amount in range
-    val error = when {
-        amount > range.last -> stringResource(R.string.maximum, range.last, suffix)
-        amount < range.first && range.first > 1 -> stringResource(R.string.minimum, range.first, suffix)
-        else -> null
-    }
-    val colors = MaterialTheme.colorScheme
+    val valid by remember(range) { derivedStateOf { amount in range } }
     val backLabel = stringResource(R.string.back)
 
     Scaffold { padding ->
@@ -91,25 +85,7 @@ internal fun AmountEntryScreen(
                     }
                     Text(title, modifier = Modifier.padding(horizontal = Space.titleActionInset), style = MaterialTheme.typography.titleLarge)
                 }
-                Column(
-                    modifier = Modifier.weight(1f)
-                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = amount.toString(),
-                        style = HydroType.amountEntry,
-                        color = if (error != null) colors.error else colors.primary,
-                        maxLines = 1,
-                        autoSize = HydroType.amountAutoSize,
-                    )
-                    Text(
-                        text = error ?: suffix,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = if (error != null) colors.error else colors.onSurfaceVariant,
-                    )
-                }
+                AmountDisplay({ amount }, range, suffix, Modifier.weight(1f))
                 NumericKeypad(keyHeight = keyHeight) { key ->
                     amount = when (key) {
                         "Clear" -> 0
@@ -132,6 +108,35 @@ internal fun AmountEntryScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AmountDisplay(readAmount: () -> Int, range: IntRange, suffix: String, modifier: Modifier) {
+    val amount = readAmount()
+    val error = when {
+        amount > range.last -> stringResource(R.string.maximum, range.last, suffix)
+        amount < range.first && range.first > 1 -> stringResource(R.string.minimum, range.first, suffix)
+        else -> null
+    }
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = amount.toString(),
+            style = HydroType.amountEntry,
+            color = if (error != null) colors.error else colors.primary,
+            maxLines = 1,
+            autoSize = HydroType.amountAutoSize,
+        )
+        Text(
+            text = error ?: suffix,
+            style = MaterialTheme.typography.headlineSmall,
+            color = if (error != null) colors.error else colors.onSurfaceVariant,
+        )
     }
 }
 

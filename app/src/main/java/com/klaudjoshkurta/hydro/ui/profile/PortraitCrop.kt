@@ -72,7 +72,6 @@ internal class PortraitCrop(private val source: Bitmap) {
 
 @Composable
 internal fun CropControls(crop: PortraitCrop) {
-    val photoZoomLabel = stringResource(R.string.photo_zoom)
     val cropPreviewLabel = stringResource(R.string.crop_preview)
     Text(stringResource(R.string.crop_help), style = MaterialTheme.typography.bodyMedium)
     Canvas(
@@ -95,16 +94,29 @@ internal fun CropControls(crop: PortraitCrop) {
         )
     }
     Row(Modifier.widthIn(max = HydroSizes.portraitCropMaxWidth).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("%.1f×".format(crop.zoom), style = MaterialTheme.typography.labelLarge)
-        Slider(
-            value = crop.zoom,
-            onValueChange = { crop.transform(it) },
-            valueRange = 1f..4f,
-            modifier = Modifier.weight(1f).padding(horizontal = Space.x3)
-                .semantics { contentDescription = photoZoomLabel },
-        )
+        ZoomLabel(crop)
+        ZoomSlider(crop, Modifier.weight(1f).padding(horizontal = Space.x3))
         HydroTextButton(onClick = crop::reset) { Text(stringResource(R.string.reset)) }
     }
+}
+
+@Composable
+private fun ZoomLabel(crop: PortraitCrop) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val label by remember(crop, locale) { derivedStateOf { "%.1f×".format(locale, crop.zoom) } }
+    Text(label, style = MaterialTheme.typography.labelLarge)
+}
+
+@Composable
+private fun ZoomSlider(crop: PortraitCrop, modifier: Modifier) {
+    val photoZoomLabel = stringResource(R.string.photo_zoom)
+    val zoomSlider = remember(crop) { SliderState(value = crop.zoom, trackRange = 1f..4f) }
+    zoomSlider.value = crop.zoom
+    Slider(
+        state = zoomSlider,
+        onValueChange = { crop.transform(it) },
+        modifier = modifier.semantics { contentDescription = photoZoomLabel },
+    )
 }
 
 @HydroPreview

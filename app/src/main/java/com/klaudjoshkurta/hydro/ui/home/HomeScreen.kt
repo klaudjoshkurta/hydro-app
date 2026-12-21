@@ -4,8 +4,7 @@ import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import androidx.compose.ui.res.stringResource
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
+import com.klaudjoshkurta.hydro.utils.decodeArtwork
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import com.klaudjoshkurta.hydro.ui.home.components.PickerArtwork
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,7 +48,8 @@ import com.klaudjoshkurta.hydro.ui.home.components.rememberIntakeAnimation
 import com.klaudjoshkurta.hydro.ui.home.components.FishPickerSheet
 import com.klaudjoshkurta.hydro.ui.home.components.GoalCelebration
 import com.klaudjoshkurta.hydro.ui.home.components.artworkRes
-import com.klaudjoshkurta.hydro.utils.renderIconSticker
+import com.klaudjoshkurta.hydro.utils.LocalStickerCache
+import com.klaudjoshkurta.hydro.utils.StickerRequest
 import com.klaudjoshkurta.hydro.ui.theme.Space
 import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
 import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
@@ -66,43 +69,49 @@ data class FishbowlArtwork(
 )
 
 @Composable
-internal fun rememberFishbowlSticker(): FishbowlArtwork? {
+internal fun rememberFishbowlSticker(initialFish: () -> BowlFish = { BowlFish.GOLDFISH }): FishbowlArtwork? {
     val local = LocalContext.current
     val context = if (LocalInspectionMode.current) local else local.applicationContext
     val density = LocalDensity.current
     val sizePx = with(density) { HydroStickers.fishbowl.size.roundToPx() }
-    return rememberArtwork(context, sizePx, density.density) {
-        val finish = HydroStickers.fishbowl.finish.toPixels(density.density)
-        val bowl = renderIconSticker(
-            context = context,
-            drawableRes = R.drawable.fishbowl_dry,
-            sizePx = sizePx,
-            finish = finish,
-        )
-        val side = sizePx - 2 * finish.padding
-        val water = checkNotNull(ContextCompat.getDrawable(context, R.drawable.fishbowl_water))
-            .toBitmap(side, side).asImageBitmap()
-        // Keep the swimming sprites separate from the outlined picker stickers.
+    val cache = LocalStickerCache.current
+    val finish = HydroStickers.fishbowl.finish.toPixels(density.density)
+    val request = StickerRequest(R.drawable.fishbowl_dry, sizePx, finish)
+    val side = sizePx - 2 * finish.padding
+    // Keep the initial decode order stable when the user changes fish.
+    val first = remember { initialFish() }
+    fun sprite(species: BowlFish): ImageBitmap {
         val options = BitmapFactory.Options().apply { inSampleSize = 4 }
-        val fish = BowlFish.entries.associateWith {
-            BitmapFactory.decodeResource(context.resources, it.artworkRes(), options).asImageBitmap()
-        }
-        FishbowlArtwork(bowl, water, fish)
+        return BitmapFactory.decodeResource(context.resources, species.artworkRes(), options).asImageBitmap()
+    }
+
+    // Start both jobs before checking either result so the two artwork workers can overlap.
+    val bowl = rememberArtwork(context, request, cache) { request.render(context, cache) }
+    val contents = rememberArtwork(context, side, cache, first) {
+        val water = checkNotNull(decodeArtwork(context, R.drawable.fishbowl_water, side))
+        water.asImageBitmap() to sprite(first)
+    }
+    if (bowl == null || contents == null) return null
+
+    val sprites = rememberArtwork(context, contents) {
+        BowlFish.entries.associateWith { if (it == first) contents.second else sprite(it) }
+    }
+    return remember(bowl, contents, sprites) {
+        FishbowlArtwork(bowl, contents.first, sprites ?: mapOf(first to contents.second))
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(
+internal fun HomeScreen(
     fishbowl: FishbowlArtwork?,
     waterMl: Int,
-    celebrateGoal: Boolean,
+    celebrateGoal: () -> Boolean,
     onCelebrationStarted: () -> Unit,
     goalMl: Int,
     onEditGoal: () -> Unit,
     onAddWater: (DrinkContainer) -> Unit,
-    stickers: List<ImageBitmap>?,
-    fishStickers: List<ImageBitmap>?,
+    pickers: State<PickerArtwork>?,
     showAddSheet: Boolean,
     sheetVisible: Boolean,
     onShowAddSheet: (Boolean) -> Unit,
@@ -117,6 +126,8 @@ fun HomeScreen(
     val animation = rememberIntakeAnimation(waterMl)
     val feedback = rememberHydroFeedback()
     var pickingFish by rememberSaveable { mutableStateOf(false) }
+    val stickers = if (showAddSheet) pickers?.value?.containers else null
+    val fishStickers = if (pickingFish) pickers?.value?.fish else null
     val waiting = showAddSheet && stickers == null
     BackHandler(enabled = waiting) { onShowAddSheet(false) }
     BackHandler(enabled = pickingFish && fishStickers == null) { pickingFish = false }
@@ -185,7 +196,8 @@ fun HomeScreen(
                                 feedback.tap()
                                 pickingFish = true
                             },
-                            showMessages = fishMessagesEnabled && !showAddSheet && !pickingFish && sheetVisible,
+                            isForeground = sheetVisible && !showAddSheet && !pickingFish,
+                            showMessages = fishMessagesEnabled,
                             waterMl = waterMl,
                             goalMl = goalMl,
                             animation = animation,
@@ -254,13 +266,12 @@ private fun HomeSample(amount: Int, celebrate: Boolean = false) {
     HomeScreen(
         fishbowl = rememberFishbowlSticker(),
         waterMl = amount,
-        celebrateGoal = celebrate,
+        celebrateGoal = { celebrate },
         onCelebrationStarted = {},
         goalMl = PreviewData.goalMl,
         onEditGoal = {},
         onAddWater = {},
-        stickers = null,
-        fishStickers = null,
+        pickers = null,
         showAddSheet = false,
         sheetVisible = true,
         onShowAddSheet = {},

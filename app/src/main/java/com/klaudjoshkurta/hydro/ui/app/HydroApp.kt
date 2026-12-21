@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.klaudjoshkurta.hydro.ui.navigation.AppNavigation
+import com.klaudjoshkurta.hydro.utils.ProvideStickerCache
 
 @Composable
 fun HydroApp(
@@ -12,7 +13,7 @@ fun HydroApp(
 ) {
     val startDestination by viewModel.startDestination.collectAsStateWithLifecycle()
 
-    startDestination?.let { destination ->
-        AppNavigation(startDestination = destination)
+    ProvideStickerCache {
+        AppNavigation(startDestination = startDestination)
     }
 }
