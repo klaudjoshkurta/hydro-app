@@ -47,8 +47,8 @@ room {
 }
 
 dependencies {
-    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
-    implementation("androidx.exifinterface:exifinterface:1.4.1")
+    implementation(libs.mlkit.selfie)
+    implementation(libs.androidx.exifinterface)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

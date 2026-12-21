@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
@@ -85,7 +86,10 @@ internal suspend fun selfieSticker(photo: Bitmap): ImageBitmap? =
         val cutout = Bitmap.createBitmap(pixels, top * w + left, w, right - left + 1,
             bottom - top + 1, Bitmap.Config.ARGB_8888)
         val scale = HydroStickers.portraitContentPixels.toFloat() / maxOf(cutout.width, cutout.height)
-        val source = Bitmap.createScaledBitmap(cutout, (cutout.width * scale).roundToInt().coerceAtLeast(1),
-            (cutout.height * scale).roundToInt().coerceAtLeast(1), true)
+        val source = cutout.scale(
+            (cutout.width * scale).roundToInt().coerceAtLeast(1),
+            (cutout.height * scale).roundToInt().coerceAtLeast(1),
+            filter = true,
+        )
         renderStickerBitmap(source, HydroStickers.portrait).asImageBitmap()
     }

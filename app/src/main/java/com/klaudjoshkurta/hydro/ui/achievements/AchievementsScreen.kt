@@ -3,6 +3,7 @@ package com.klaudjoshkurta.hydro.ui.achievements
 import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -105,7 +106,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                                     modifier = Modifier.fillMaxWidth().padding(vertical = Space.rowVertical),
                                 )
                                 Text(
-                                    androidx.compose.ui.res.pluralStringResource(
+                                    pluralStringResource(
                                         R.plurals.next_badge, next.days - streakDays, next.days - streakDays,
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -145,7 +146,7 @@ fun AchievementsScreen(onNavigateBack: () -> Unit) {
                         spec = HydroStickers.badge,
                     )
                     Text(
-                        stringResource(R.string.days, badge.days),
+                        pluralStringResource(R.plurals.days, badge.days, badge.days),
                         style = MaterialTheme.typography.titleSmall,
                         color = if (earned) colors.onSurface else colors.onSurfaceVariant,
                     )
@@ -180,8 +181,8 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
             )
             Spacer(Modifier.height(Space.x2))
             Text(
-                if (earned) stringResource(R.string.badge_earned, badge.days)
-                else stringResource(R.string.badge_unlock, badge.days),
+                if (earned) pluralStringResource(R.plurals.badge_earned, badge.days, badge.days)
+                else pluralStringResource(R.plurals.badge_unlock, badge.days, badge.days),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -189,7 +190,7 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
             if (!earned) {
                 Spacer(Modifier.height(Space.x4))
                 Text(
-                    stringResource(R.string.badge_progress, streakDays, badge.days),
+                    pluralStringResource(R.plurals.badge_progress, badge.days, streakDays, badge.days),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
