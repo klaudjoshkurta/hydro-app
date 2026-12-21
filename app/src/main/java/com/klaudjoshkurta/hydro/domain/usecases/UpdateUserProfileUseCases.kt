@@ -1,5 +1,7 @@
 package com.klaudjoshkurta.hydro.domain.usecases
 
+import com.klaudjoshkurta.hydro.domain.model.BowlFish
+import com.klaudjoshkurta.hydro.domain.model.ThemeMode
 import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.domain.repository.UserPreferencesRepository
@@ -8,10 +10,9 @@ import javax.inject.Inject
 class UpdateUserNameUseCase @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
 ) {
+    // The name is optional: a blank one shows the default initials.
     suspend operator fun invoke(name: String) {
-        val trimmed = name.trim()
-        require(trimmed.isNotEmpty()) { "Name cannot be blank." }
-        userPreferencesRepository.updateName(trimmed)
+        userPreferencesRepository.updateName(name.trim())
     }
 }
 
@@ -31,5 +32,46 @@ class UpdateWaterUnitUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(unit: WaterUnit) {
         userPreferencesRepository.updateUnit(unit)
+    }
+}
+
+class UpdateSelectedFishUseCase @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository,
+) {
+    suspend operator fun invoke(fish: BowlFish) {
+        userPreferencesRepository.updateSelectedFish(fish)
+    }
+}
+
+class UpdateThemeUseCase @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository,
+) {
+    suspend operator fun invoke(theme: ThemeMode) {
+        userPreferencesRepository.updateTheme(theme)
+    }
+}
+
+class UpdateHapticsUseCase @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository,
+) {
+    suspend operator fun invoke(enabled: Boolean) {
+        userPreferencesRepository.updateHaptics(enabled)
+    }
+}
+
+class UpdateFishMessagesUseCase @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository,
+) {
+    suspend operator fun invoke(enabled: Boolean) {
+        userPreferencesRepository.updateFishMessages(enabled)
+    }
+}
+
+class UpdateAvatarColorUseCase @Inject constructor(
+    private val userPreferencesRepository: UserPreferencesRepository,
+) {
+    suspend operator fun invoke(color: String) {
+        require(color.isNotBlank()) { "Avatar color cannot be blank." }
+        userPreferencesRepository.updateAvatarColor(color)
     }
 }

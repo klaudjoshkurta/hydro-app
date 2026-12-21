@@ -29,8 +29,7 @@ import com.klaudjoshkurta.hydro.ui.components.pressBounce
 import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
 import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 import com.klaudjoshkurta.hydro.ui.preview.PreviewData
-
-internal enum class ThemeMode { System, Light, Dark }
+import com.klaudjoshkurta.hydro.domain.model.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

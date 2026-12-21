@@ -1,8 +1,9 @@
 package com.klaudjoshkurta.hydro.data.repository
 
 import com.klaudjoshkurta.hydro.data.local.WaterEntryDao
-import com.klaudjoshkurta.hydro.data.local.WaterEntryEntity
 import com.klaudjoshkurta.hydro.data.mapper.toDomain
+import com.klaudjoshkurta.hydro.data.mapper.toEntity
+import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
 import com.klaudjoshkurta.hydro.domain.model.WaterEntry
 import com.klaudjoshkurta.hydro.domain.repository.WaterRepository
 import kotlinx.coroutines.flow.Flow
@@ -18,13 +19,21 @@ class WaterRepositoryImpl @Inject constructor(
             list.map { it.toDomain() }
         }
 
-    override suspend fun addEntry(amountMl: Int, timestampMillis: Long) {
+    override fun observeAllEntries(): Flow<List<WaterEntry>> =
+        dao.observeAllEntries().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun addEntry(amountMl: Int, timestampMillis: Long, container: DrinkContainer?) {
         dao.insert(
-            WaterEntryEntity(
+            WaterEntry(
                 amountMl = amountMl,
                 timestampMillis = timestampMillis,
-            )
+                container = container,
+            ).toEntity()
         )
+    }
+
+    override suspend fun updateEntry(entry: WaterEntry) {
+        dao.update(entry.toEntity())
     }
 
     override suspend fun deleteEntry(id: Long) {

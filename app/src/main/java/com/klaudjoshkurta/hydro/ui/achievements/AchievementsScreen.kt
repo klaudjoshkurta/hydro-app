@@ -57,11 +57,9 @@ private val badges = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AchievementsScreen(onNavigateBack: () -> Unit) {
+fun AchievementsScreen(streakDays: Int, onNavigateBack: () -> Unit) {
     val feedback = rememberHydroFeedback()
     val colors = MaterialTheme.colorScheme
-    // Sample streak until daily history is connected.
-    val streakDays = 18
     val earnedCount = badges.count { it.days <= streakDays }
     var selectedDays by rememberSaveable { mutableStateOf<Int?>(null) }
     Scaffold(
@@ -203,7 +201,7 @@ private fun BadgeDetailsSheet(badge: StreakBadge, streakDays: Int, onDismiss: ()
 @Composable
 private fun AchievementsScreenPreview() {
     PreviewSurface {
-        AchievementsScreen(onNavigateBack = {})
+        AchievementsScreen(streakDays = 18, onNavigateBack = {})
     }
 }
 

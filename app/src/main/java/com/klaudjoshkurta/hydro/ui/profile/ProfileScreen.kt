@@ -43,7 +43,12 @@ enum class AvatarColor(val background: Color, val ink: Color) {
     Sky(Color(0xFFCEE5FF), Color(0xFF143D76)),
     Mint(Color(0xFFBDEEDD), Color(0xFF074A3A)),
     Honey(Color(0xFFFFE6A7), Color(0xFF633F00)),
-    Coral(Color(0xFFFFD6CE), Color(0xFF792E20)),
+    Coral(Color(0xFFFFD6CE), Color(0xFF792E20));
+
+    companion object {
+        /** The palette entry saved under [name], or the default for an unknown name. */
+        fun fromName(name: String): AvatarColor = entries.firstOrNull { it.name == name } ?: Lavender
+    }
 }
 
 @Composable

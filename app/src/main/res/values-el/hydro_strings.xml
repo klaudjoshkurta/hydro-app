@@ -2,12 +2,10 @@
     <string name="history">Ιστορικό νερού</string>
     <string name="back">Πίσω</string>
     <string name="today">Σήμερα</string>
-    <string name="history_samples">Οι παλαιότερες καταγραφές είναι ενδεικτικές.</string>
     <string name="today_date">Σήμερα · %1$s</string>
     <string name="goal_percent">%1$d%% του στόχου των %2$d ml</string>
     <string name="history_empty">Δεν υπάρχουν καταγραφές για αυτή την ημέρα.</string>
     <string name="drinks">Καταγραφές (%1$d)</string>
-    <string name="sample_data">Ενδεικτικά στοιχεία</string>
     <string name="edit_drink">Επεξεργασία καταγραφής</string>
     <string name="custom_amount">Άλλη ποσότητα</string>
     <string name="delete_digit">Διαγραφή τελευταίου ψηφίου</string>

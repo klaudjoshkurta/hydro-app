@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.*
 import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.utils.StickerImage
 import com.klaudjoshkurta.hydro.utils.stickerPop
-import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -49,27 +48,9 @@ import com.klaudjoshkurta.hydro.ui.preview.PreviewData
 import com.klaudjoshkurta.hydro.ui.home.components.rememberCarouselStickers
 import com.klaudjoshkurta.hydro.domain.model.DrinkContainer
 
-// Use local calendar days as keys, independent of the length of a daylight-saving day.
+// Days are local calendar day keys (see utils.localDayKey), independent of the length of a
+// daylight-saving day. Formatting them in UTC shows the local date they stand for.
 private const val DAY_MS = 86_400_000L
-private fun localDay(): Long {
-    val now = System.currentTimeMillis()
-    return (now + TimeZone.getDefault().getOffset(now)) / DAY_MS
-}
-
-@Composable
-internal fun rememberToday(): Long = produceState(localDay()) {
-    while (true) {
-        val midnight = Calendar.getInstance().apply {
-            add(Calendar.DATE, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        delay((midnight.timeInMillis - System.currentTimeMillis()).coerceAtLeast(1L))
-        value = localDay()
-    }
-}.value
 
 private val utc = TimeZone.getTimeZone("UTC")
 private fun dayFormat(pattern: String, locale: Locale) = SimpleDateFormat(pattern, locale).apply { timeZone = utc }
@@ -91,8 +72,9 @@ private class Month(day: Long, locale: Locale) {
 internal fun HistoryScreen(
     today: Long,
     history: Map<Long, List<IntakeEntry>>,
-    sessionStart: Long,
-    onDayChanged: (Long, List<IntakeEntry>) -> Unit,
+    firstDay: Long,
+    onUpdateEntry: (IntakeEntry) -> Unit,
+    onDeleteEntry: (IntakeEntry) -> Unit,
     stickers: List<ImageBitmap>?,
     goalMl: Int,
     onNavigateBack: () -> Unit,
@@ -107,11 +89,7 @@ internal fun HistoryScreen(
     val date = remember(locale) {
         dayFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEyMMMd"), locale)
     }
-    val firstLogged = sessionStart
-    val samples = remember(firstLogged) { sampleHistory(firstLogged) }
-    val entries = remember(samples, history) { samples + history }
-    val totals = remember(entries) { entries.mapValues { (_, drinks) -> drinks.sumOf { it.amountMl } } }
-    val firstDay = samples.keys.minOrNull() ?: firstLogged
+    val totals = remember(history) { history.mapValues { (_, drinks) -> drinks.sumOf { it.amountMl } } }
     val months = remember(today, firstDay, locale) {
         generateSequence(Month(today, locale)) { month ->
             if (month.start > firstDay) Month(month.start - 1, locale) else null
@@ -158,21 +136,17 @@ internal fun HistoryScreen(
                 items(months, key = { it.start }) { month ->
                     MonthGrid(month, selected, firstDay..today, totals, goalMl, ::select)
                 }
-                item {
-                    Text(stringResource(R.string.history_samples),
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
             }
         }
         if (showDetails) {
             val label = date.format(selected * DAY_MS)
             DailyIntakeSheet(
                 title = if (selected == today) stringResource(R.string.today_date, label) else label,
-                drinks = entries[selected].orEmpty(),
+                drinks = history[selected].orEmpty(),
                 stickers = stickers,
                 goalMl = goalMl,
-                isSample = selected in samples,
-                onChange = { onDayChanged(selected, it) },
+                onUpdate = onUpdateEntry,
+                onDelete = onDeleteEntry,
                 onDismiss = { showDetails = false },
             )
         }
@@ -186,8 +160,8 @@ private fun DailyIntakeSheet(
     drinks: List<IntakeEntry>,
     stickers: List<ImageBitmap>?,
     goalMl: Int,
-    isSample: Boolean,
-    onChange: (List<IntakeEntry>) -> Unit,
+    onUpdate: (IntakeEntry) -> Unit,
+    onDelete: (IntakeEntry) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -195,8 +169,9 @@ private fun DailyIntakeSheet(
         val intake = drinks.sumOf { it.amountMl }
         val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
         val feedback = rememberHydroFeedback()
-        var editing by rememberSaveable { mutableStateOf<Int?>(null) }
-        val ordered = remember(drinks) { drinks.indices.reversed().sortedByDescending { drinks[it].timeMillis } }
+        // Track the edited drink by its row id: the list reorders when a time is changed.
+        var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+        val ordered = remember(drinks) { drinks.sortedByDescending { it.timeMillis } }
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = Space.x6, end = Space.x6, bottom = Space.x6),
@@ -219,27 +194,24 @@ private fun DailyIntakeSheet(
                 } else {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.drinks, drinks.size), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        if (isSample) Text(stringResource(R.string.sample_data), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     }
                 }
             }
-            items(ordered) { index ->
-                val drink = drinks[index]
+            items(ordered, key = { it.id }) { drink ->
                 IntakeRow(drink, timeFormat.format(drink.timeMillis), stickers) {
                     feedback.tap()
-                    editing = index
+                    editingId = drink.id
                 }
             }
         }
-        editing?.let { index ->
+        // The drink may disappear underneath the dialog, for example after a reset.
+        drinks.firstOrNull { it.id == editingId }?.let { drink ->
             EditIntakeDialog(
-                drink = drinks[index],
-                onDismiss = { editing = null },
+                drink = drink,
+                onDismiss = { editingId = null },
                 onCommit = { updated ->
-                    editing = null
-                    onChange(drinks.toMutableList().apply {
-                        if (updated == null) removeAt(index) else this[index] = updated
-                    })
+                    editingId = null
+                    if (updated == null) onDelete(drink) else onUpdate(updated)
                 },
             )
         }
@@ -356,10 +328,34 @@ private fun DayCell(number: Int, amount: Int, goal: Int, isSelected: Boolean, av
 private const val PreviewDay = 20287L // July 18, 2025
 private val previewDrinks: List<IntakeEntry>
     get() = listOf(
-        IntakeEntry(250, DrinkContainer.GLASS, PreviewDay * 86_400_000L + 8 * 3_600_000L),
-        IntakeEntry(500, DrinkContainer.BOTTLE, PreviewDay * 86_400_000L + 11 * 3_600_000L),
-        IntakeEntry(300, null, PreviewDay * 86_400_000L + 14 * 3_600_000L),
+        IntakeEntry(250, DrinkContainer.GLASS, PreviewDay * DAY_MS + 8 * 3_600_000L, id = 1),
+        IntakeEntry(500, DrinkContainer.BOTTLE, PreviewDay * DAY_MS + 11 * 3_600_000L, id = 2),
+        IntakeEntry(300, null, PreviewDay * DAY_MS + 14 * 3_600_000L, id = 3),
     )
+
+// Preview-only sample days, ordered from breakfast to evening like live entries.
+private val sampleDays = listOf(
+    listOf(DrinkContainer.GLASS, DrinkContainer.BOTTLE, DrinkContainer.MUG, DrinkContainer.TUMBLER, DrinkContainer.CUP, DrinkContainer.CUP),
+    listOf(DrinkContainer.MUG, DrinkContainer.CUP, DrinkContainer.BOTTLE, DrinkContainer.TUMBLER),
+    listOf(DrinkContainer.GLASS, DrinkContainer.MUG, DrinkContainer.MUG),
+    listOf(DrinkContainer.GLASS, DrinkContainer.TUMBLER, DrinkContainer.BOTTLE, DrinkContainer.BOTTLE),
+    listOf(DrinkContainer.MUG, DrinkContainer.BOTTLE, DrinkContainer.GLASS, DrinkContainer.GLASS),
+    listOf(DrinkContainer.CUP, DrinkContainer.JUG, DrinkContainer.MUG, DrinkContainer.BOTTLE, DrinkContainer.CUP, DrinkContainer.CUP),
+    listOf(DrinkContainer.CUP, DrinkContainer.BOTTLE),
+)
+
+/** Sixty days of made-up drinks before [firstDay]. Only for previews: never shown in the app. */
+private fun sampleHistory(firstDay: Long): Map<Long, List<IntakeEntry>> {
+    val hours = listOf(8, 10, 12, 15, 17, 20)
+    var id = 100L
+    return (1..60).associate { offset ->
+        val day = firstDay - offset
+        val drinks = sampleDays[(offset - 1) % sampleDays.size]
+        day to drinks.mapIndexed { index, container ->
+            IntakeEntry(container.amountMl, container, day * DAY_MS + hours[index] * 3_600_000L, id = id++)
+        }
+    }
+}
 
 @HydroPreview
 @Composable
@@ -367,9 +363,10 @@ private fun HistoryScreenPreview() {
     PreviewSurface {
         HistoryScreen(
             today = PreviewDay,
-            history = mapOf(PreviewDay to previewDrinks),
-            sessionStart = PreviewDay,
-            onDayChanged = { _, _ -> },
+            history = sampleHistory(PreviewDay) + (PreviewDay to previewDrinks),
+            firstDay = PreviewDay - 60,
+            onUpdateEntry = {},
+            onDeleteEntry = {},
             stickers = null,
             goalMl = PreviewData.goalMl,
             onNavigateBack = {},
@@ -386,8 +383,8 @@ private fun DailyIntakeSheetPreview() {
             drinks = previewDrinks,
             stickers = rememberCarouselStickers(),
             goalMl = PreviewData.goalMl,
-            isSample = false,
-            onChange = {},
+            onUpdate = {},
+            onDelete = {},
             onDismiss = {},
         )
     }

@@ -2,12 +2,10 @@
     <string name="history">Water history</string>
     <string name="back">Back</string>
     <string name="today">Today</string>
-    <string name="history_samples">Dates before this session use sample data.</string>
     <string name="today_date">Today · %1$s</string>
     <string name="goal_percent">%1$d%% of your %2$d ml goal</string>
     <string name="history_empty">No drinks logged for this day.</string>
     <string name="drinks">Drinks (%1$d)</string>
-    <string name="sample_data">Sample data</string>
     <string name="edit_drink">Edit drink</string>
     <string name="custom_amount">Custom amount</string>
     <string name="delete_digit">Delete last digit</string>

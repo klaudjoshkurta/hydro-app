@@ -109,6 +109,7 @@ internal fun HomeScreen(
     celebrateGoal: () -> Boolean,
     onCelebrationStarted: () -> Unit,
     goalMl: Int,
+    unit: WaterUnit = WaterUnit.ML,
     onEditGoal: () -> Unit,
     onAddWater: (DrinkContainer) -> Unit,
     pickers: State<PickerArtwork>?,
@@ -122,7 +123,6 @@ internal fun HomeScreen(
     selectedFish: BowlFish,
     onFishSelected: (BowlFish) -> Unit,
 ) {
-    val unit = WaterUnit.ML
     val animation = rememberIntakeAnimation(waterMl)
     val feedback = rememberHydroFeedback()
     var pickingFish by rememberSaveable { mutableStateOf(false) }

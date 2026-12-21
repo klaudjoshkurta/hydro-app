@@ -1,14 +1,15 @@
 package com.klaudjoshkurta.hydro.domain.usecases
 
+import com.klaudjoshkurta.hydro.domain.repository.DayBoundaryRepository
 import com.klaudjoshkurta.hydro.domain.repository.WaterRepository
-import com.klaudjoshkurta.hydro.utils.todayRangeMillis
 import javax.inject.Inject
 
 class ResetTodayIntakeUseCase @Inject constructor(
     private val waterRepository: WaterRepository,
+    private val dayBoundaryRepository: DayBoundaryRepository,
 ) {
     suspend operator fun invoke() {
-        val (startMillis, endMillis) = todayRangeMillis()
-        waterRepository.deleteEntriesBetween(startMillis, endMillis)
+        val today = dayBoundaryRepository.today()
+        waterRepository.deleteEntriesBetween(today.startMillis, today.endMillis)
     }
 }

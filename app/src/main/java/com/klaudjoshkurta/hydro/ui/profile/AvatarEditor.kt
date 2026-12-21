@@ -48,8 +48,11 @@ import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 import com.klaudjoshkurta.hydro.ui.preview.PreviewData
 
 // Keep bitmaps in memory across configuration changes, never in the saved-state Bundle.
-internal class ProfilePhoto(val sticker: ImageBitmap, private val frame: PortraitCrop) {
-    fun editCrop() = frame.copyForEditing()
+// A sticker read back from disk has no source photo, so it has no [frame] to adjust.
+internal class ProfilePhoto(val sticker: ImageBitmap, private val frame: PortraitCrop?) {
+    val canEditCrop: Boolean get() = frame != null
+
+    fun editCrop() = frame?.copyForEditing()
 }
 
 @Composable
@@ -227,7 +230,7 @@ private fun AvatarSheet(
                 else -> {
                     state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                     Text(stringResource(R.string.local_processing), style = MaterialTheme.typography.bodyMedium)
-                    state.photo?.let { photo ->
+                    state.photo?.takeIf { it.canEditCrop }?.let { photo ->
                         HydroButton(onClick = {
                             feedback.tap()
                             state.error = null
