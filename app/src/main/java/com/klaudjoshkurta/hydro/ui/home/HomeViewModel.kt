@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -30,9 +31,6 @@ data class HomeUiState(
     val unit: WaterUnit = WaterUnit.ML,
     val selectedFish: BowlFish = BowlFish.GOLDFISH,
     val fishMessages: Boolean = true,
-    val showAddSheet: Boolean = false,
-    /** A one-off request to play the goal celebration. */
-    val celebrateGoal: Boolean = false,
 )
 
 @HiltViewModel
@@ -45,7 +43,11 @@ class HomeViewModel @Inject constructor(
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
-    private val celebrateGoal = MutableStateFlow(false)
+    // Editors can close the sheet while Home has no collectors. Read the saved value
+    // directly on return instead of replaying the last combined database snapshot.
+    val addSheetVisible = savedStateHandle.getStateFlow(KEY_ADD_SHEET, false)
+    private val pendingCelebration = MutableStateFlow(false)
+    val celebrateGoal = pendingCelebration.asStateFlow()
 
     // Kept outside the flow so a goal reached while Home was unsubscribed (for example from the
     // custom amount screen) still celebrates when Home comes back.
@@ -54,17 +56,13 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = combine(
         observeTodayIntake().onEach(::detectGoalReached),
         observeUserProfile(),
-        savedStateHandle.getStateFlow(KEY_ADD_SHEET, false),
-        celebrateGoal,
-    ) { intake, profile, showAddSheet, celebrate ->
+    ) { intake, profile ->
         HomeUiState(
             waterMl = intake.totalMl,
             goalMl = intake.goalMl,
             unit = profile.unit,
             selectedFish = profile.selectedFish,
             fishMessages = profile.fishMessages,
-            showAddSheet = showAddSheet,
-            celebrateGoal = celebrate,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -87,7 +85,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onCelebrationStarted() {
-        celebrateGoal.value = false
+        pendingCelebration.value = false
     }
 
     private fun detectGoalReached(intake: DailyIntake) {
@@ -95,7 +93,7 @@ class HomeViewModel @Inject constructor(
         lastIntake = intake
         if (previous == null || previous.dayStartMillis != intake.dayStartMillis) return
         if (previous.totalMl < intake.goalMl && intake.isGoalReached && intake.totalMl > previous.totalMl) {
-            celebrateGoal.value = true
+            pendingCelebration.value = true
         }
     }
 

@@ -11,6 +11,9 @@ import com.klaudjoshkurta.hydro.domain.usecases.ObserveUserProfileUseCase
 import com.klaudjoshkurta.hydro.domain.usecases.UpdateWaterEntryUseCase
 import com.klaudjoshkurta.hydro.utils.localDayKey
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import java.util.TimeZone
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -25,6 +28,7 @@ internal data class HistoryUiState(
     val today: Long = 0L,
     val firstDay: Long = 0L,
     val history: Map<Long, List<IntakeEntry>> = emptyMap(),
+    val totals: Map<Long, Int> = emptyMap(),
     val goalMl: Int = UserProfile.DEFAULT_DAILY_GOAL_ML,
     val loaded: Boolean = false,
 )
@@ -38,24 +42,18 @@ internal class HistoryViewModel @Inject constructor(
     private val deleteWaterEntry: DeleteWaterEntryUseCase,
 ) : ViewModel() {
 
-    val uiState: StateFlow<HistoryUiState> = combine(
+    private val calendar = combine(
         observeIntakeHistory(),
-        observeUserProfile().map { it.dailyGoalMl }.distinctUntilChanged(),
         dayBoundary.observeToday(),
-    ) { entries, goalMl, todayRange ->
-        val zone = dayBoundary.timeZone()
-        val today = localDayKey(todayRange.startMillis, zone)
-        // Oldest first within a day, like the order they were logged in.
-        val history = entries
-            .sortedBy { it.timestampMillis }
-            .groupBy(keySelector = { localDayKey(it.timestampMillis, zone) }, valueTransform = { it.toIntakeEntry() })
-        HistoryUiState(
-            today = today,
-            firstDay = minOf(history.keys.minOrNull() ?: today, today),
-            history = history,
-            goalMl = goalMl,
-            loaded = true,
-        )
+    ) { entries, todayRange ->
+        buildHistory(entries, todayRange.startMillis, dayBoundary.timeZone())
+    }.flowOn(Dispatchers.Default)
+
+    val uiState: StateFlow<HistoryUiState> = combine(
+        calendar,
+        observeUserProfile().map { it.dailyGoalMl }.distinctUntilChanged(),
+    ) { days, goalMl ->
+        days.copy(goalMl = goalMl)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
 
     fun updateEntry(entry: IntakeEntry) {
@@ -65,6 +63,21 @@ internal class HistoryViewModel @Inject constructor(
     fun deleteEntry(entry: IntakeEntry) {
         viewModelScope.launch { deleteWaterEntry(entry.id) }
     }
+}
+
+// Room emits newest first. Appending in query order also preserves ties after time edits.
+internal fun buildHistory(entries: List<WaterEntry>, todayMillis: Long, zone: TimeZone): HistoryUiState {
+    val today = localDayKey(todayMillis, zone)
+    var firstDay = today
+    val history = mutableMapOf<Long, MutableList<IntakeEntry>>()
+    val totals = mutableMapOf<Long, Int>()
+    for (entry in entries) {
+        val day = localDayKey(entry.timestampMillis, zone)
+        firstDay = minOf(firstDay, day)
+        history.getOrPut(day) { mutableListOf() }.add(entry.toIntakeEntry())
+        totals[day] = (totals[day] ?: 0) + entry.amountMl
+    }
+    return HistoryUiState(today, firstDay, history, totals, loaded = true)
 }
 
 private fun WaterEntry.toIntakeEntry() = IntakeEntry(

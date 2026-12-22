@@ -55,16 +55,36 @@ private const val DAY_MS = 86_400_000L
 private val utc = TimeZone.getTimeZone("UTC")
 private fun dayFormat(pattern: String, locale: Locale) = SimpleDateFormat(pattern, locale).apply { timeZone = utc }
 
-private class Month(day: Long, locale: Locale) {
-    private val first = Calendar.getInstance(utc, locale).apply {
-        timeInMillis = day * DAY_MS
-        set(Calendar.DAY_OF_MONTH, 1)
+internal data class Month(val start: Long, val end: Long, val offset: Int, val title: String)
+
+// Month keys stay stable when a new month is inserted at the top.
+internal class HistoryCalendar(locale: Locale) {
+    private val calendar = Calendar.getInstance(utc, locale)
+    private val titleFormat = dayFormat("LLLL yyyy", locale)
+    val weekdays: List<String>
+
+    init {
+        val format = dayFormat("EEEEE", locale)
+        calendar.set(Calendar.DAY_OF_WEEK, calendar.firstDayOfWeek)
+        weekdays = List(7) { format.format(calendar.timeInMillis + it * DAY_MS) }
     }
-    val start = first.timeInMillis / DAY_MS
-    val end = start + first.getActualMaximum(Calendar.DAY_OF_MONTH) - 1
-    val offset = (first.get(Calendar.DAY_OF_WEEK) - first.firstDayOfWeek + 7) % 7
-    val title = dayFormat("LLLL yyyy", locale).format(first.time)
-    val weekdays = List(7) { dayFormat("EEEEE", locale).format((start - offset + it) * DAY_MS) }
+
+    fun key(day: Long): Int {
+        calendar.timeInMillis = day * DAY_MS
+        return calendar.get(Calendar.YEAR) * 12 + calendar.get(Calendar.MONTH)
+    }
+
+    fun month(key: Int): Month {
+        calendar.clear()
+        calendar.set(key / 12, key % 12, 1)
+        val start = calendar.timeInMillis / DAY_MS
+        return Month(
+            start = start,
+            end = start + calendar.getActualMaximum(Calendar.DAY_OF_MONTH) - 1,
+            offset = (calendar.get(Calendar.DAY_OF_WEEK) - calendar.firstDayOfWeek + 7) % 7,
+            title = titleFormat.format(calendar.time),
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,10 +92,11 @@ private class Month(day: Long, locale: Locale) {
 internal fun HistoryScreen(
     today: Long,
     history: Map<Long, List<IntakeEntry>>,
+    totals: Map<Long, Int>,
     firstDay: Long,
     onUpdateEntry: (IntakeEntry) -> Unit,
     onDeleteEntry: (IntakeEntry) -> Unit,
-    stickers: List<ImageBitmap>?,
+    stickers: () -> List<ImageBitmap>?,
     goalMl: Int,
     onNavigateBack: () -> Unit,
 ) {
@@ -89,13 +110,11 @@ internal fun HistoryScreen(
     val date = remember(locale) {
         dayFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEyMMMd"), locale)
     }
-    val totals = remember(history) { history.mapValues { (_, drinks) -> drinks.sumOf { it.amountMl } } }
-    val months = remember(today, firstDay, locale) {
-        generateSequence(Month(today, locale)) { month ->
-            if (month.start > firstDay) Month(month.start - 1, locale) else null
-        }.toList()
-    }
-    fun select(day: Long) {
+    val calendar = remember(locale) { HistoryCalendar(locale) }
+    val latest = remember(calendar, today) { calendar.key(today) }
+    val earliest = remember(calendar, firstDay) { calendar.key(firstDay) }
+    val availableDays = remember(firstDay, today) { firstDay..today }
+    val select: (Long) -> Unit = { day ->
         feedback.tap()
         selected = day
         showDetails = true
@@ -133,8 +152,10 @@ internal fun HistoryScreen(
                 contentPadding = PaddingValues(vertical = Space.x5),
                 verticalArrangement = Arrangement.spacedBy(Space.x7),
             ) {
-                items(months, key = { it.start }) { month ->
-                    MonthGrid(month, selected, firstDay..today, totals, goalMl, ::select)
+                items(count = latest - earliest + 1, key = { latest - it }) { index ->
+                    val key = latest - index
+                    val month = remember(calendar, key) { calendar.month(key) }
+                    MonthGrid(month, calendar.weekdays, selected, availableDays, totals, goalMl, select)
                 }
             }
         }
@@ -143,7 +164,8 @@ internal fun HistoryScreen(
             DailyIntakeSheet(
                 title = if (selected == today) stringResource(R.string.today_date, label) else label,
                 drinks = history[selected].orEmpty(),
-                stickers = stickers,
+                intake = totals[selected] ?: 0,
+                stickers = stickers(),
                 goalMl = goalMl,
                 onUpdate = onUpdateEntry,
                 onDelete = onDeleteEntry,
@@ -158,6 +180,7 @@ internal fun HistoryScreen(
 private fun DailyIntakeSheet(
     title: String,
     drinks: List<IntakeEntry>,
+    intake: Int,
     stickers: List<ImageBitmap>?,
     goalMl: Int,
     onUpdate: (IntakeEntry) -> Unit,
@@ -166,18 +189,20 @@ private fun DailyIntakeSheet(
 ) {
     val colors = MaterialTheme.colorScheme
     HydroBottomSheet(onDismissRequest = onDismiss) {
-        val intake = drinks.sumOf { it.amountMl }
-        val timeFormat = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+        val context = LocalContext.current
+        val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+        val timeFormat = remember(context, configuration) {
+            android.text.format.DateFormat.getTimeFormat(context)
+        }
         val feedback = rememberHydroFeedback()
         // Track the edited drink by its row id: the list reorders when a time is changed.
         var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
-        val ordered = remember(drinks) { drinks.sortedByDescending { it.timeMillis } }
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = Space.x6, end = Space.x6, bottom = Space.x6),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item {
+            item(key = "summary", contentType = "summary") {
                 Text(title, style = HydroType.sectionTitle)
                 Spacer(Modifier.height(Space.x3))
                 Text("$intake ml", style = HydroType.displaySmallBold,
@@ -197,15 +222,15 @@ private fun DailyIntakeSheet(
                     }
                 }
             }
-            items(ordered, key = { it.id }) { drink ->
-                IntakeRow(drink, timeFormat.format(drink.timeMillis), stickers) {
+            items(drinks, key = { it.id }) { drink ->
+                IntakeRow(drink, remember(timeFormat, drink.timeMillis) { timeFormat.format(drink.timeMillis) }, stickers) {
                     feedback.tap()
                     editingId = drink.id
                 }
             }
         }
         // The drink may disappear underneath the dialog, for example after a reset.
-        drinks.firstOrNull { it.id == editingId }?.let { drink ->
+        editingId?.let { id -> drinks.firstOrNull { it.id == id } }?.let { drink ->
             EditIntakeDialog(
                 drink = drink,
                 onDismiss = { editingId = null },
@@ -249,6 +274,7 @@ private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitm
 @Composable
 private fun MonthGrid(
     month: Month,
+    weekdays: List<String>,
     selected: Long,
     availableDays: LongRange,
     totals: Map<Long, Int>,
@@ -263,7 +289,7 @@ private fun MonthGrid(
             style = HydroType.sectionTitle,
         )
         Row(Modifier.fillMaxWidth().padding(vertical = Space.x3)) {
-            month.weekdays.forEach { label ->
+            weekdays.forEach { label ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                 }
@@ -361,13 +387,15 @@ private fun sampleHistory(firstDay: Long): Map<Long, List<IntakeEntry>> {
 @Composable
 private fun HistoryScreenPreview() {
     PreviewSurface {
+        val days = sampleHistory(PreviewDay) + (PreviewDay to previewDrinks)
         HistoryScreen(
             today = PreviewDay,
-            history = sampleHistory(PreviewDay) + (PreviewDay to previewDrinks),
+            history = days,
+            totals = days.mapValues { (_, entries) -> entries.sumOf { it.amountMl } },
             firstDay = PreviewDay - 60,
             onUpdateEntry = {},
             onDeleteEntry = {},
-            stickers = null,
+            stickers = { null },
             goalMl = PreviewData.goalMl,
             onNavigateBack = {},
         )
@@ -381,6 +409,7 @@ private fun DailyIntakeSheetPreview() {
         DailyIntakeSheet(
             title = "Friday, July 18",
             drinks = previewDrinks,
+            intake = 1050,
             stickers = rememberCarouselStickers(),
             goalMl = PreviewData.goalMl,
             onUpdate = {},
@@ -394,8 +423,10 @@ private fun DailyIntakeSheetPreview() {
 @Composable
 private fun MonthGridPreview() {
     PreviewSurface {
+        val calendar = HistoryCalendar(Locale.US)
         MonthGrid(
-            month = Month(PreviewDay, Locale.US),
+            month = calendar.month(calendar.key(PreviewDay)),
+            weekdays = calendar.weekdays,
             selected = PreviewDay,
             availableDays = (PreviewDay - 60)..PreviewDay,
             totals = mapOf(PreviewDay to 1050, PreviewDay - 1 to 2000, PreviewDay - 2 to 600),

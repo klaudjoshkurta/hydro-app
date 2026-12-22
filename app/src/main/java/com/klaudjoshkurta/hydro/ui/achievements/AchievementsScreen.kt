@@ -86,7 +86,7 @@ fun AchievementsScreen(streakDays: Int, onNavigateBack: () -> Unit) {
             contentPadding = PaddingValues(Space.x5),
             verticalArrangement = Arrangement.spacedBy(Space.x5),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "streak", contentType = "streak", span = { GridItemSpan(maxLineSpan) }) {
                 Surface(shape = HydroShapes.card, color = colors.surfaceContainerLow) {
                     Row(
                         modifier = Modifier.padding(vertical = Space.x4, horizontal = Space.x3),
@@ -115,7 +115,7 @@ fun AchievementsScreen(streakDays: Int, onNavigateBack: () -> Unit) {
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(key = "heading", contentType = "heading", span = { GridItemSpan(maxLineSpan) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.badges), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.badges_earned, earnedCount, badges.size), color = colors.primary, style = MaterialTheme.typography.labelLarge)
