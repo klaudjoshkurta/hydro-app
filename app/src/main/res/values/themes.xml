@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Fishbowl" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="splash_background">#FAF6EE</color>
+    <color name="icon_sky">#8FCAFF</color>
+    <color name="icon_blue">#4779D7</color>
+
+    <style name="Theme.Fishbowl" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <style name="Theme.Fishbowl.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Fishbowl</item>
+    </style>
 </resources>

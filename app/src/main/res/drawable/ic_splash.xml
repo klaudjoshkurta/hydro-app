@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A 192dp circle inside Android's 288dp splash canvas. The launcher supplies the sticker. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <vector xmlns:aapt="http://schemas.android.com/aapt"
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <path android:pathData="M144,48 a96,96 0,1 0,0 192 a96,96 0,1 0,0 -192">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:startY="48"
+                        android:endY="240"
+                        android:startColor="@color/icon_sky"
+                        android:endColor="@color/icon_blue" />
+                </aapt:attr>
+            </path>
+        </vector>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+</layer-list>

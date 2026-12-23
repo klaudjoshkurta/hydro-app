@@ -21,6 +21,12 @@ internal object FishbowlMotion {
     val scheme = MotionScheme.expressive()
     val entranceSpring = spring<Float>(dampingRatio = 0.55f, stiffness = 380f)
 
+    object Splash {
+        const val durationMillis = 460L
+        const val fadeMillis = 180L
+        val lift = 18.dp
+    }
+
     object Screen {
         val fadeIn = tween<Float>(160, delayMillis = 65, easing = LinearOutSlowInEasing)
         val slideIn = spring<IntOffset>(dampingRatio = 0.68f, stiffness = 420f)
