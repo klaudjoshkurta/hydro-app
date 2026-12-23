@@ -36,7 +36,7 @@ class UserPreferencesDataSource @Inject constructor(
                 haptics = prefs[Keys.HAPTICS] ?: true,
                 fishMessages = prefs[Keys.FISH_MESSAGES] ?: true,
                 avatarColor = prefs[Keys.AVATAR_COLOR] ?: UserProfile.DEFAULT_AVATAR_COLOR,
-                avatarPath = prefs[Keys.AVATAR_PATH],
+                avatarSeed = prefs[Keys.AVATAR_SEED] ?: "Hydro",
             )
         }
         .distinctUntilChanged()
@@ -72,11 +72,7 @@ class UserPreferencesDataSource @Inject constructor(
 
     suspend fun updateAvatarColor(color: String) = set(Keys.AVATAR_COLOR, color)
 
-    suspend fun updateAvatarPath(path: String?) {
-        dataStore.edit { prefs ->
-            if (path == null) prefs.remove(Keys.AVATAR_PATH) else prefs[Keys.AVATAR_PATH] = path
-        }
-    }
+    suspend fun updateAvatarSeed(seed: String) = set(Keys.AVATAR_SEED, seed)
 
     private suspend fun <T> set(key: Preferences.Key<T>, value: T) {
         dataStore.edit { prefs -> prefs[key] = value }
@@ -95,6 +91,6 @@ class UserPreferencesDataSource @Inject constructor(
         val HAPTICS = booleanPreferencesKey("haptics")
         val FISH_MESSAGES = booleanPreferencesKey("fish_messages")
         val AVATAR_COLOR = stringPreferencesKey("avatar_color")
-        val AVATAR_PATH = stringPreferencesKey("avatar_path")
+        val AVATAR_SEED = stringPreferencesKey("avatar_seed")
     }
 }

@@ -10,12 +10,10 @@
     <string name="custom_amount">Custom amount</string>
     <string name="delete_digit">Delete last digit</string>
     <string name="clear">Clear</string>
-    <string name="profile_sticker">Profile sticker</string>
     <string name="edit_profile">Edit profile</string>
     <string name="avatar_color">Avatar color</string>
     <string name="display_name">Display name</string>
     <string name="hydro_user">Hydro User</string>
-    <string name="initials_hint">Leave blank to use the default initials, HU.</string>
     <string name="save_changes">Save changes</string>
     <string name="color_lavender">Lavender</string>
     <string name="color_sky">Sky</string>
@@ -28,10 +26,6 @@
     <string name="goal_amount">Daily goal · %1$s</string>
     <string name="menu">Menu</string>
     <string name="add_water">Add water</string>
-    <string name="crop_help">Pinch to zoom and drag to reposition.</string>
-    <string name="crop_preview">Photo crop preview</string>
-    <string name="photo_zoom">Photo zoom</string>
-    <string name="reset">Reset</string>
     <string name="achievements">Achievements</string>
     <string name="achievements_summary">Track your hydration milestones</string>
     <string name="tips">Drinking tips</string>
@@ -40,26 +34,10 @@
     <string name="settings_summary">Manage your preferences</string>
     <string name="about">About Hydro</string>
     <string name="about_summary">Learn more about the app</string>
-    <string name="photo_open_failed">Couldn’t open this photo. Try another one.</string>
-    <string name="photo_no_person">No person found. Try a closer photo with good lighting.</string>
     <string name="sticker_failed">Couldn’t create a sticker. Try another photo.</string>
-    <string name="camera_unavailable">Camera unavailable. Choose a photo instead.</string>
-    <string name="add_photo">Add photo</string>
-    <string name="change_photo">Change photo</string>
-    <string name="frame_photo">Frame your photo</string>
-    <string name="opening_photo">Opening photo…</string>
     <string name="creating_sticker">Creating your sticker…</string>
     <string name="sticker_preview">Sticker preview</string>
-    <string name="use_sticker">Use sticker</string>
-    <string name="adjust_photo">Adjust photo</string>
-    <string name="create_sticker">Create sticker</string>
-    <string name="choose_another">Retake or choose another</string>
     <string name="local_processing">Background removal happens on this device.</string>
-    <string name="adjust_crop">Adjust crop</string>
-    <string name="take_selfie">Take a selfie</string>
-    <string name="picker_failed">Couldn’t open the photo picker.</string>
-    <string name="choose_gallery">Choose from gallery</string>
-    <string name="use_initials">Use initials</string>
     <string name="daily_goal">Daily goal</string>
     <string name="continue_action">Continue</string>
     <string name="set_daily_goal">Set your daily goal</string>
@@ -70,7 +48,6 @@
     <string name="welcome">Welcome to Hydro</string>
     <string name="welcome_intro">Log a drink to fill your bowl. At halfway to your daily goal, your fish swims in.</string>
     <string name="ask_name">What’s your name?</string>
-    <string name="avatar_hint">Use a photo sticker or keep your initials.</string>
     <string name="optional_name">Display name (optional)</string>
     <string name="get_started">Get started</string>
     <string name="step_count">Step %1$d of 3</string>
@@ -152,7 +129,6 @@
     <string name="fish_axolotl">Axolotl</string>
     <string name="fish_jellyfish">Jellyfish</string>
     <string name="fish_octopus">Octopus</string>
-    <string name="enter_custom">Enter custom amount</string>
     <string-array name="message_goldfish_goal">
         <item>Goal met, buddy!</item>
         <item>You’re golden!</item>
@@ -258,4 +234,24 @@
         <item>You’ve got a grip!</item>
         <item>I’d lend you a hand.</item>
     </string-array>
+    <string name="shuffle_avatar">Shuffle avatar</string>
+    <string name="profile_avatar">Profile avatar</string>
+    <string name="avatar_hint">Choose an avatar or shuffle for a new one.</string>
+    <string name="camera_unavailable">Camera unavailable. Try again.</string>
+    <string name="new_container">Add a container</string>
+    <string name="my_container">My container</string>
+    <string name="last_used">Last used</string>
+    <string name="container_framing">Place one container against a plain background. Include the rim, base and handle, with space on every side.</string>
+    <string name="container_incomplete">Keep the entire container in frame. Try again with just one container and a clear margin around it.</string>
+    <string name="container_complete">The entire container is visible</string>
+    <string name="take_container_photo">Take a photo</string>
+    <string name="save_container">Save container</string>
+    <string name="saving_container">Saving container…</string>
+    <string name="container_save_failed">Couldn’t save this container. Try again.</string>
+    <string name="container_model">The background removal model is not ready. Check your connection and Google Play services, then try again.</string>
+    <string name="downloading_container_model">Downloading background removal model…</string>
+    <string name="container_not_recognized">That doesn’t look like a drink container. Take a photo of a cup, glass, mug, or bottle.</string>
+    <string name="capacity">Capacity (1–5000 ml)</string>
+    <string name="retake">Retake photo</string>
+    <string name="retry_container">Retry with this photo</string>
 </resources>

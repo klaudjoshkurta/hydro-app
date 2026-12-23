@@ -22,12 +22,13 @@ class WaterRepositoryImpl @Inject constructor(
     override fun observeAllEntries(): Flow<List<WaterEntry>> =
         dao.observeAllEntries().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun addEntry(amountMl: Int, timestampMillis: Long, container: DrinkContainer?) {
+    override suspend fun addEntry(amountMl: Int, timestampMillis: Long, container: DrinkContainer?, customContainerId: String?) {
         dao.insert(
             WaterEntry(
                 amountMl = amountMl,
                 timestampMillis = timestampMillis,
                 container = container,
+                customContainerId = customContainerId,
             ).toEntity()
         )
     }

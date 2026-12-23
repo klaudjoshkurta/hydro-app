@@ -17,9 +17,10 @@ internal fun MenuDestination(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    if (!state.loaded) return
     MenuScreen(
         profileName = state.name,
-        sticker = state.photo?.sticker,
+        avatarSeed = state.avatarSeed,
         avatarColor = state.avatarColor,
         onNavigateToAchievements = onNavigateToAchievements,
         onNavigateToDrinkingTips = onNavigateToDrinkingTips,

@@ -16,7 +16,7 @@ data class WaterEntryEntity(
     val amountMl: Int,
     @ColumnInfo(name = "timestamp_millis")
     val timestampMillis: Long,
-    /** [com.klaudjoshkurta.hydro.domain.model.DrinkContainer] name, or null for a custom amount. */
+    /** [com.klaudjoshkurta.hydro.domain.model.DrinkContainer] name, photo:<id>, or null for a custom amount. */
     @ColumnInfo(name = "container")
     val container: String? = null,
 )

@@ -21,6 +21,10 @@ interface WaterEntryDao {
     @Query("SELECT * FROM water_entries ORDER BY timestamp_millis DESC")
     fun observeAllEntries(): Flow<List<WaterEntryEntity>>
 
+    // Insertion order survives edits to the amount or time. Manual amounts don't select a container.
+    @Query("SELECT container FROM water_entries WHERE container IS NOT NULL ORDER BY id DESC LIMIT 1")
+    fun observeLastContainer(): Flow<String?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: WaterEntryEntity)
 

@@ -18,12 +18,5 @@ interface UserPreferencesRepository {
     suspend fun updateFishMessages(enabled: Boolean)
     suspend fun updateAvatarColor(color: String)
 
-    /** Saves the sticker PNG, records its path, and returns it. Replaces any previous sticker. */
-    suspend fun saveAvatarSticker(png: ByteArray): String
-
-    /** Deletes the saved sticker file and clears its path. */
-    suspend fun clearAvatarSticker()
-
-    /** Reads the sticker PNG at [path], or null when it is missing. */
-    suspend fun readAvatarSticker(path: String): ByteArray?
+    suspend fun updateAvatarSeed(seed: String)
 }

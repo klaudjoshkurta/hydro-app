@@ -4,6 +4,7 @@ data class WaterEntry(
     val id: Long = 0L,
     val amountMl: Int,
     val timestampMillis: Long,
-    /** The container that was tapped, or null for a custom amount. */
+    /** Both container fields are null for a manually entered amount. */
     val container: DrinkContainer? = null,
+    val customContainerId: String? = null,
 )

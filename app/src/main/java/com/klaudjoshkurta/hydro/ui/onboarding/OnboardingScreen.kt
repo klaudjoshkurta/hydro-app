@@ -39,14 +39,12 @@ import com.klaudjoshkurta.hydro.ui.home.components.CarouselEntry
 import com.klaudjoshkurta.hydro.ui.home.components.StickerCarousel
 import com.klaudjoshkurta.hydro.ui.profile.AvatarColor
 import com.klaudjoshkurta.hydro.ui.profile.AvatarEditor
-import com.klaudjoshkurta.hydro.ui.profile.ProfilePhoto
 import com.klaudjoshkurta.hydro.ui.theme.Space
 import com.klaudjoshkurta.hydro.ui.theme.HydroType
 import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
 import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
 import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
 import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
-import com.klaudjoshkurta.hydro.ui.profile.rememberAvatarState
 import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
 import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 import com.klaudjoshkurta.hydro.ui.preview.PreviewData
@@ -62,9 +60,9 @@ internal fun OnboardingScreen(
     onFishSelected: (BowlFish) -> Unit,
     goalMl: Int,
     initialStep: Int = 0,
-    onOnboardingComplete: (String, Int, BowlFish, ProfilePhoto?) -> Unit,
+    onOnboardingComplete: (String, Int, BowlFish, String) -> Unit,
 ) {
-    val avatar = rememberAvatarState()
+    var seed by rememberSaveable { mutableStateOf(java.util.UUID.randomUUID().toString()) }
     var step by rememberSaveable { mutableIntStateOf(initialStep) }
     var name by rememberSaveable { mutableStateOf("") }
     var goal by rememberSaveable { mutableIntStateOf(goalMl) }
@@ -117,7 +115,7 @@ internal fun OnboardingScreen(
                                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.x6), horizontalArrangement = Arrangement.End) {
                                     HydroTextButton(onClick = {
                                         tap()
-                                        onOnboardingComplete(name.trim(), goal, fish, avatar.photo)
+                                        onOnboardingComplete(name.trim(), goal, fish, seed)
                                     }) { Text(stringResource(R.string.skip)) }
                                 }
                             } else {
@@ -147,7 +145,7 @@ internal fun OnboardingScreen(
                                             pagerState = pager,
                                             confirmLabel = stringResource(R.string.start_tracking),
                                             showConfirmText = true,
-                                            onConfirm = { onOnboardingComplete(name.trim(), goal, BowlFish.entries[it], avatar.photo) },
+                                            onConfirm = { onOnboardingComplete(name.trim(), goal, BowlFish.entries[it], seed) },
                                         )
                                     }
                                 }
@@ -185,7 +183,7 @@ internal fun OnboardingScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     } else {
-                                        AvatarEditor(name, AvatarColor.Lavender, avatar)
+                                        AvatarEditor(name, AvatarColor.Lavender, seed) { seed = it }
                                         Spacer(Modifier.height(Space.x6))
                                         Heading(stringResource(R.string.ask_name))
                                         Text(stringResource(R.string.avatar_hint),

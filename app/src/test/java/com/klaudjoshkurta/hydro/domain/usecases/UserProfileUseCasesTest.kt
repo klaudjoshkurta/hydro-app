@@ -7,9 +7,7 @@ import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,15 +64,9 @@ class UserProfileUseCasesTest {
     }
 
     @Test
-    fun avatarStickerIsSavedLoadedAndCleared() = runTest {
-        val png = byteArrayOf(1, 2, 3)
-
-        val path = SaveAvatarStickerUseCase(prefs)(png)
-        assertEquals(path, prefs.profile.value.avatarPath)
-        assertArrayEquals(png, LoadAvatarStickerUseCase(prefs)(path))
-
-        ClearAvatarStickerUseCase(prefs)()
-        assertNull(prefs.profile.value.avatarPath)
-        assertNull(LoadAvatarStickerUseCase(prefs)(path))
+    fun avatarSeedSurvivesNameChanges() = runTest {
+        prefs.updateAvatarSeed("sample")
+        UpdateUserNameUseCase(prefs)("Alex")
+        assertEquals("sample", prefs.profile.value.avatarSeed)
     }
 }

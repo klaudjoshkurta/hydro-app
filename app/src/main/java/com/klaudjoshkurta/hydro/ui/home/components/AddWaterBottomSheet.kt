@@ -1,6 +1,9 @@
 package com.klaudjoshkurta.hydro.ui.home.components
 
 import com.klaudjoshkurta.hydro.ui.components.HydroBottomSheet
+import com.klaudjoshkurta.hydro.ui.home.ContainerLibrary
+import com.klaudjoshkurta.hydro.ui.home.PhotoContainer
+import androidx.compose.runtime.remember
 
 import androidx.compose.ui.res.stringResource
 import com.klaudjoshkurta.hydro.R
@@ -29,33 +32,67 @@ import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
 import com.klaudjoshkurta.hydro.ui.preview.HydroPreview
 import com.klaudjoshkurta.hydro.ui.preview.PreviewSurface
 
+internal sealed class ContainerOption(val key: String) {
+    class BuiltIn(val item: DrinkContainer) : ContainerOption(item.name)
+    class Photo(val item: PhotoContainer) : ContainerOption("photo:${item.id}")
+    object Amount : ContainerOption("amount")
+    object Camera : ContainerOption("camera")
+}
+
+internal fun containerOptions(library: ContainerLibrary): List<ContainerOption> {
+    val items = DrinkContainer.entries.map { ContainerOption.BuiltIn(it) } +
+        library.photos.map { ContainerOption.Photo(it) }
+    return items.sortedByDescending { it.key == library.last } + ContainerOption.Amount + ContainerOption.Camera
+}
+
 @Composable
-fun AddWaterBottomSheet(
+internal fun AddWaterBottomSheet(
     stickers: List<ImageBitmap>,
     unit: WaterUnit,
     onDismiss: () -> Unit,
     onSelectContainer: (DrinkContainer) -> Unit,
     onCustomClick: () -> Unit,
     visible: Boolean,
+    library: ContainerLibrary = ContainerLibrary(),
+    onSelectPhoto: (PhotoContainer) -> Unit = {},
+    onCreateContainer: () -> Unit = {},
 ) {
-    val pagerState = rememberPagerState { DrinkContainer.entries.size + 1 }
+    val options = remember(library) { containerOptions(library) }
+    val start = options.indexOfFirst { it.key == "photo:${library.focus}" }.coerceAtLeast(0)
+    val pagerState = rememberPagerState(initialPage = start) { options.size }
     if (!visible) return
     val amountStyle = HydroType.carouselAmount.copy(color = MaterialTheme.colorScheme.tertiary)
-    val entries = DrinkContainer.entries.mapIndexed { index, container ->
-        val label = container.label()
-        CarouselEntry(stickers[index], buildAnnotatedString {
-            append("$label · ")
-            withStyle(amountStyle) { append(formatWaterAmount(container.amountMl, unit)) }
-        })
-    } + CarouselEntry(stickers.last(), AnnotatedString(stringResource(R.string.custom_amount)), HydroStickers.customScale, opensEditor = true)
+    fun title(label: String, ml: Int) = buildAnnotatedString {
+        append("$label · ")
+        withStyle(amountStyle) { append(formatWaterAmount(ml, unit)) }
+    }
+    val entries = options.map { option ->
+        val last = option.key == library.last
+        when (option) {
+            is ContainerOption.BuiltIn -> CarouselEntry(stickers[option.item.ordinal],
+                title(option.item.label(), option.item.amountMl), lastUsed = last)
+            is ContainerOption.Photo -> CarouselEntry(null,
+                title(stringResource(R.string.my_container), option.item.amountMl),
+                photoId = option.item.id, lastUsed = last)
+            ContainerOption.Amount -> CarouselEntry(stickers.last(),
+                AnnotatedString(stringResource(R.string.custom_amount)), HydroStickers.customScale, opensEditor = true)
+            ContainerOption.Camera -> CarouselEntry(stickers[DrinkContainer.entries.size],
+                AnnotatedString(stringResource(R.string.new_container)), HydroStickers.customScale, opensEditor = true)
+        }
+    }
 
     StickerCarouselSheet(entries, pagerState, stringResource(R.string.add_water), onDismiss) { page ->
-        val container = DrinkContainer.entries.getOrNull(page)
-        if (container == null) {
-            onCustomClick()
-        } else {
-            onSelectContainer(container)
-            onDismiss()
+        when (val option = options[page]) {
+            ContainerOption.Amount -> onCustomClick()
+            ContainerOption.Camera -> onCreateContainer()
+            is ContainerOption.BuiltIn -> {
+                onSelectContainer(option.item)
+                onDismiss()
+            }
+            is ContainerOption.Photo -> {
+                onSelectPhoto(option.item)
+                onDismiss()
+            }
         }
     }
 }

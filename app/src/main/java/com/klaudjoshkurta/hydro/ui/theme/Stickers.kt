@@ -63,9 +63,7 @@ internal object HydroStickers {
     const val customScale = 0.52f
     const val fishScale = 0.76f
 
-    // Portraits use a fixed 512 px output regardless of display density.
-    val avatarSize = 112.dp
-    val avatarPreviewSize = 240.dp
-    val portrait = StickerPixels(outline = 12f, blur = 12f, drop = 6f, padding = 32)
-    val portraitContentPixels = 512 - 2 * portrait.padding
+    val containerPreviewSize = 240.dp
+    val containerPhoto = StickerPixels(outline = 12f, blur = 12f, drop = 6f, padding = 32)
+    val containerContentPixels = 512 - 2 * containerPhoto.padding
 }

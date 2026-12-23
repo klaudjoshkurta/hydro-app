@@ -65,7 +65,6 @@ internal fun StickerCarousel(
     showConfirmText: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
-    val editorPage = entries.indexOfFirst { it.opensEditor }
     val feedback = rememberHydroFeedback()
 
     LaunchedEffect(pagerState, feedback) {
@@ -125,7 +124,7 @@ internal fun StickerCarousel(
                             alpha = lerp(1f, HydroMotion.Carousel.neighborAlpha, pageOffset)
                         },
                     onClick = {
-                        if (page == editorPage || page == pagerState.currentPage) {
+                        if (entries[page].opensEditor || page == pagerState.currentPage) {
                             activate(page)
                         } else {
                             scope.launch { pagerState.animateScrollToPage(page) }
@@ -148,12 +147,16 @@ internal fun StickerCarousel(
                 .size(HydroSizes.compactAction),
             onClick = { activate(pagerState.currentPage) },
         ) {
-            val customLabel = stringResource(R.string.enter_custom)
             CarouselActionIcon(label = {
-                if (pagerState.currentPage == editorPage) customLabel else confirmLabel
+                val entry = entries[pagerState.currentPage]
+                if (entry.opensEditor) entry.title.text else confirmLabel
             }) {
-                if (editorPage < 0) 0f
-                else 1f - pagerState.getOffsetDistanceInPages(editorPage).absoluteValue.coerceAtMost(1f)
+                val current = pagerState.currentPage
+                val offset = pagerState.currentPageOffsetFraction
+                val neighbor = current + if (offset > 0) 1 else -1
+                val from = if (entries[current].opensEditor) 1f else 0f
+                val to = if (entries.getOrNull(neighbor)?.opensEditor == true) 1f else 0f
+                lerp(from, to, offset.absoluteValue)
             }
         }
     }

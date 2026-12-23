@@ -23,7 +23,6 @@ internal object HydroSizes {
 
     val initialsAvatar = 104.dp
     val avatarSwatch = 40.dp
-    val portraitCropMaxWidth = 320.dp
     val badgeColumnMinWidth = 104.dp
 
     val calendarDayHeight = 52.dp

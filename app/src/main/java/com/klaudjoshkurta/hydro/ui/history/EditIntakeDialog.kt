@@ -72,7 +72,14 @@ internal fun EditIntakeDialog(
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { input -> if (input.all { it in '0'..'9' }) amount = input },
-                    label = { Text(drink.container?.label() ?: stringResource(R.string.custom_amount)) },
+                    label = {
+                        Text(
+                            drink.container?.label()
+                                ?: stringResource(
+                                    if (drink.customContainerId != null) R.string.my_container else R.string.custom_amount,
+                                ),
+                        )
+                    },
                     suffix = { Text("ml") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,

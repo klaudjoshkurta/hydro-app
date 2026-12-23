@@ -29,8 +29,8 @@ class FakeWaterRepository(initial: List<WaterEntry> = emptyList()) : WaterReposi
     override fun observeAllEntries(): Flow<List<WaterEntry>> =
         entries.map { list -> list.sortedByDescending { it.timestampMillis } }
 
-    override suspend fun addEntry(amountMl: Int, timestampMillis: Long, container: DrinkContainer?) {
-        entries.update { it + WaterEntry(nextId++, amountMl, timestampMillis, container) }
+    override suspend fun addEntry(amountMl: Int, timestampMillis: Long, container: DrinkContainer?, customContainerId: String?) {
+        entries.update { it + WaterEntry(nextId++, amountMl, timestampMillis, container, customContainerId) }
     }
 
     override suspend fun updateEntry(entry: WaterEntry) {
@@ -48,7 +48,6 @@ class FakeWaterRepository(initial: List<WaterEntry> = emptyList()) : WaterReposi
 
 class FakeUserPreferencesRepository(initial: UserProfile = UserProfile()) : UserPreferencesRepository {
     val profile = MutableStateFlow(initial)
-    val stickers = mutableMapOf<String, ByteArray>()
 
     override fun observeUserProfile(): Flow<UserProfile> = profile
 
@@ -66,22 +65,7 @@ class FakeUserPreferencesRepository(initial: UserProfile = UserProfile()) : User
     override suspend fun updateFishMessages(enabled: Boolean) = profile.update { it.copy(fishMessages = enabled) }
     override suspend fun updateAvatarColor(color: String) = profile.update { it.copy(avatarColor = color) }
 
-    override suspend fun saveAvatarSticker(png: ByteArray): String {
-        stickers[STICKER_PATH] = png
-        profile.update { it.copy(avatarPath = STICKER_PATH) }
-        return STICKER_PATH
-    }
-
-    override suspend fun clearAvatarSticker() {
-        stickers.clear()
-        profile.update { it.copy(avatarPath = null) }
-    }
-
-    override suspend fun readAvatarSticker(path: String): ByteArray? = stickers[path]
-
-    companion object {
-        const val STICKER_PATH = "/files/avatar_sticker.png"
-    }
+    override suspend fun updateAvatarSeed(seed: String) = profile.update { it.copy(avatarSeed = seed) }
 }
 
 /** A day boundary the test moves by hand, in UTC so day maths is easy to read. */

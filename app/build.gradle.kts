@@ -47,7 +47,9 @@ room {
 }
 
 dependencies {
-    implementation(libs.mlkit.selfie)
+    implementation(libs.mlkit.subject)
+    implementation(libs.mlkit.image.labeling)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.androidx.exifinterface)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

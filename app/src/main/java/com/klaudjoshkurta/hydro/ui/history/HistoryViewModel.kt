@@ -83,6 +83,7 @@ internal fun buildHistory(entries: List<WaterEntry>, todayMillis: Long, zone: Ti
 private fun WaterEntry.toIntakeEntry() = IntakeEntry(
     amountMl = amountMl,
     container = container,
+    customContainerId = customContainerId,
     timeMillis = timestampMillis,
     id = id,
 )
@@ -92,4 +93,5 @@ private fun IntakeEntry.toWaterEntry() = WaterEntry(
     amountMl = amountMl,
     timestampMillis = timeMillis,
     container = container,
+    customContainerId = customContainerId,
 )

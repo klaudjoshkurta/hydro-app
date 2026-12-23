@@ -8,4 +8,5 @@ internal data class IntakeEntry(
     val container: DrinkContainer?,
     val timeMillis: Long = System.currentTimeMillis(),
     val id: Long = 0L,
+    val customContainerId: String? = null,
 )

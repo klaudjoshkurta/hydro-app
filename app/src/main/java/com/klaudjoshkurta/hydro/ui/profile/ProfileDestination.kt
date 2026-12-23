@@ -16,9 +16,9 @@ internal fun ProfileDestination(
         ProfileScreen(
             name = state.name,
             avatarColor = state.avatarColor,
-            photo = state.photo,
-            onSave = { name, color, photo ->
-                viewModel.save(name, color, photo)
+            avatarSeed = state.avatarSeed,
+            onSave = { name, color, seed ->
+                viewModel.save(name, color, seed)
                 onNavigateBack()
             },
             onNavigateBack = onNavigateBack,

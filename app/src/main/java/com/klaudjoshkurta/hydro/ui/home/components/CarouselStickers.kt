@@ -23,7 +23,7 @@ import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.runtime.remember
 
-private val containerResources = DrinkContainer.entries.map { it.drawableRes() } + R.drawable.ic_plus
+private val containerResources = DrinkContainer.entries.map { it.drawableRes() } + listOf(R.drawable.ic_camera, R.drawable.ic_plus)
 private val fishResources = BowlFish.entries.map { it.artworkRes() }
 
 internal data class PickerArtwork(
@@ -50,7 +50,7 @@ internal fun rememberPickerArtwork(fishFirst: Boolean): State<PickerArtwork> {
         val sizePx = with(density) { size.roundToPx() }.coerceAtMost((limit * scale).roundToInt())
         val finish = HydroStickers.carousel.finish.toPixels(sizePx / size.value)
         return resources.map { res ->
-            val side = if (res == R.drawable.ic_plus) (sizePx * HydroStickers.customScale).roundToInt() else sizePx
+            val side = if (res == R.drawable.ic_plus || res == R.drawable.ic_camera) (sizePx * HydroStickers.customScale).roundToInt() else sizePx
             StickerRequest(res, side, finish)
         }
     }

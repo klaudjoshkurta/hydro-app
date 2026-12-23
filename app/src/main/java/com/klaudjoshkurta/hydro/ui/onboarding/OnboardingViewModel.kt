@@ -8,8 +8,6 @@ import com.klaudjoshkurta.hydro.domain.model.BowlFish
 import com.klaudjoshkurta.hydro.domain.model.UserProfile
 import com.klaudjoshkurta.hydro.domain.model.WaterUnit
 import com.klaudjoshkurta.hydro.domain.usecases.SaveOnboardingProfileUseCase
-import com.klaudjoshkurta.hydro.ui.profile.AvatarStickerCache
-import com.klaudjoshkurta.hydro.ui.profile.ProfilePhoto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +28,7 @@ internal data class OnboardingUiState(
 internal class OnboardingViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val saveOnboardingProfile: SaveOnboardingProfileUseCase,
-    private val avatarStickers: AvatarStickerCache,
+    private val preferences: com.klaudjoshkurta.hydro.domain.repository.UserPreferencesRepository,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -45,11 +43,11 @@ internal class OnboardingViewModel @Inject constructor(
         savedStateHandle[KEY_FISH] = fish
     }
 
-    fun complete(name: String, goalMl: Int, fish: BowlFish, photo: ProfilePhoto?) {
+    fun complete(name: String, goalMl: Int, fish: BowlFish, seed: String) {
         selectFish(fish)
         // Finish in the app scope: a configuration change mustn't lose the answers.
         appScope.launch {
-            if (photo != null) avatarStickers.save(photo)
+            preferences.updateAvatarSeed(seed)
             saveOnboardingProfile(name = name, dailyGoalMl = goalMl, unit = WaterUnit.ML, fish = fish)
             savedStateHandle[KEY_COMPLETED] = true
         }

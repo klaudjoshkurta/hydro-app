@@ -19,6 +19,14 @@ class WaterEntryMapperTest {
     }
 
     @Test
+    fun photoIdSurvivesHistoryEdits() {
+        val drink = WaterEntry(12, 340, 99L, customContainerId = "340_123")
+        val edited = drink.toEntity().toDomain().copy(amountMl = 250)
+        assertEquals("photo:340_123", edited.toEntity().container)
+        assertEquals(edited, edited.toEntity().toDomain())
+    }
+
+    @Test
     fun customAndUnknownContainersMapToNull() {
         assertNull(WaterEntry(amountMl = 1, timestampMillis = 1).toEntity().container)
         assertNull(WaterEntryEntity(amountMl = 1, timestampMillis = 1, container = "BUCKET").toDomain().container)

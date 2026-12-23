@@ -10,12 +10,10 @@
     <string name="custom_amount">Άλλη ποσότητα</string>
     <string name="delete_digit">Διαγραφή τελευταίου ψηφίου</string>
     <string name="clear">Σβήσιμο</string>
-    <string name="profile_sticker">Αυτοκόλλητο προφίλ</string>
     <string name="edit_profile">Επεξεργασία προφίλ</string>
     <string name="avatar_color">Χρώμα εικονιδίου</string>
     <string name="display_name">Όνομα</string>
     <string name="hydro_user">Χρήστης Hydro</string>
-    <string name="initials_hint">Άφησέ το κενό για να εμφανίζονται τα αρχικά HU.</string>
     <string name="save_changes">Αποθήκευση αλλαγών</string>
     <string name="color_lavender">Λεβάντα</string>
     <string name="color_sky">Γαλάζιο</string>
@@ -28,10 +26,6 @@
     <string name="goal_amount">Ημερήσιος στόχος · %1$s</string>
     <string name="menu">Μενού</string>
     <string name="add_water">Προσθήκη νερού</string>
-    <string name="crop_help">Άνοιξε τα δάχτυλα για μεγέθυνση και σύρε τη φωτογραφία για να τη μετακινήσεις.</string>
-    <string name="crop_preview">Προεπισκόπηση περικοπής</string>
-    <string name="photo_zoom">Μεγέθυνση φωτογραφίας</string>
-    <string name="reset">Επαναφορά</string>
     <string name="achievements">Επιτεύγματα</string>
     <string name="achievements_summary">Δες την πρόοδό σου</string>
     <string name="tips">Συμβουλές ενυδάτωσης</string>
@@ -40,26 +34,10 @@
     <string name="settings_summary">Ρύθμισε τις προτιμήσεις σου</string>
     <string name="about">Σχετικά με το Hydro</string>
     <string name="about_summary">Μάθε για την εφαρμογή</string>
-    <string name="photo_open_failed">Δεν ήταν δυνατό το άνοιγμα της φωτογραφίας. Δοκίμασε μια άλλη.</string>
-    <string name="photo_no_person">Δεν εντοπίστηκε άτομο. Δοκίμασε μια πιο κοντινή λήψη με καλό φωτισμό.</string>
     <string name="sticker_failed">Δεν δημιουργήθηκε το αυτοκόλλητο. Δοκίμασε άλλη φωτογραφία.</string>
-    <string name="camera_unavailable">Η κάμερα δεν είναι διαθέσιμη. Επίλεξε μια φωτογραφία.</string>
-    <string name="add_photo">Προσθήκη φωτογραφίας</string>
-    <string name="change_photo">Αλλαγή φωτογραφίας</string>
-    <string name="frame_photo">Ρύθμιση κάδρου</string>
-    <string name="opening_photo">Άνοιγμα φωτογραφίας…</string>
     <string name="creating_sticker">Δημιουργία αυτοκόλλητου…</string>
     <string name="sticker_preview">Προεπισκόπηση αυτοκόλλητου</string>
-    <string name="use_sticker">Χρήση αυτοκόλλητου</string>
-    <string name="adjust_photo">Προσαρμογή φωτογραφίας</string>
-    <string name="create_sticker">Δημιουργία αυτοκόλλητου</string>
-    <string name="choose_another">Νέα λήψη ή επιλογή άλλης φωτογραφίας</string>
     <string name="local_processing">Το φόντο αφαιρείται στη συσκευή σου.</string>
-    <string name="adjust_crop">Αλλαγή περικοπής</string>
-    <string name="take_selfie">Βγάλε μια σέλφι</string>
-    <string name="picker_failed">Δεν άνοιξε η επιλογή φωτογραφίας.</string>
-    <string name="choose_gallery">Επιλογή από τη συλλογή</string>
-    <string name="use_initials">Χρήση αρχικών</string>
     <string name="daily_goal">Ημερήσιος στόχος</string>
     <string name="continue_action">Συνέχεια</string>
     <string name="set_daily_goal">Όρισε τον στόχο σου</string>
@@ -70,7 +48,6 @@
     <string name="welcome">Καλώς ήρθες στο Hydro</string>
     <string name="welcome_intro">Κάθε φορά που καταγράφεις νερό, η γυάλα γεμίζει. Όταν φτάσεις στα μισά του στόχου σου, εμφανίζεται το ψαράκι σου.</string>
     <string name="ask_name">Πώς σε λένε;</string>
-    <string name="avatar_hint">Βάλε τη φωτογραφία σου σε αυτοκόλλητο ή κράτησε τα αρχικά σου.</string>
     <string name="optional_name">Όνομα (προαιρετικό)</string>
     <string name="get_started">Ας ξεκινήσουμε</string>
     <string name="step_count">Βήμα %1$d από 3</string>
@@ -151,7 +128,6 @@
     <string name="fish_axolotl">Αξολότλ</string>
     <string name="fish_jellyfish">Μέδουσα</string>
     <string name="fish_octopus">Χταπόδι</string>
-    <string name="enter_custom">Εισαγωγή ποσότητας</string>
     <string-array name="message_goldfish_goal">
         <item>Πέτυχες τον στόχο!</item>
         <item>Είσαι χρυσάφι!</item>
@@ -257,4 +233,24 @@
         <item>Το ’χεις!</item>
         <item>Θες ένα πλοκάμι;</item>
     </string-array>
+    <string name="shuffle_avatar">Αλλαγή άβαταρ</string>
+    <string name="profile_avatar">Άβαταρ προφίλ</string>
+    <string name="avatar_hint">Διάλεξε ένα άβαταρ ή δοκίμασε ένα άλλο.</string>
+    <string name="camera_unavailable">Η κάμερα δεν είναι διαθέσιμη. Δοκίμασε ξανά.</string>
+    <string name="new_container">Προσθήκη δοχείου</string>
+    <string name="my_container">Το δοχείο μου</string>
+    <string name="last_used">Τελευταία χρήση</string>
+    <string name="container_framing">Τοποθέτησε ένα δοχείο σε μονόχρωμο φόντο. Άφησε κενό γύρω του ώστε να φαίνονται το χείλος, η βάση και το χερούλι.</string>
+    <string name="container_incomplete">Φρόντισε να φαίνεται ολόκληρο το δοχείο. Δοκίμασε ξανά με ένα μόνο δοχείο και κενό γύρω του.</string>
+    <string name="container_complete">Φαίνεται ολόκληρο το δοχείο</string>
+    <string name="take_container_photo">Λήψη φωτογραφίας</string>
+    <string name="save_container">Αποθήκευση δοχείου</string>
+    <string name="saving_container">Αποθήκευση δοχείου…</string>
+    <string name="container_save_failed">Η αποθήκευση απέτυχε. Δοκίμασε ξανά.</string>
+    <string name="container_model">Το μοντέλο αφαίρεσης φόντου δεν είναι έτοιμο. Έλεγξε τη σύνδεση και τις υπηρεσίες Google Play και δοκίμασε ξανά.</string>
+    <string name="downloading_container_model">Λήψη μοντέλου αφαίρεσης φόντου…</string>
+    <string name="container_not_recognized">Αυτό δεν μοιάζει με δοχείο ποτού. Βγάλε φωτογραφία ένα φλιτζάνι, ποτήρι, κούπα ή μπουκάλι.</string>
+    <string name="capacity">Χωρητικότητα (1–5000 ml)</string>
+    <string name="retake">Νέα φωτογραφία</string>
+    <string name="retry_container">Δοκιμή με την ίδια φωτογραφία</string>
 </resources>

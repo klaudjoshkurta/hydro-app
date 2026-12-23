@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.klaudjoshkurta.hydro.utils.label
+import com.klaudjoshkurta.hydro.ui.home.rememberContainerSticker
 import com.klaudjoshkurta.hydro.utils.drawableRes
 import kotlinx.coroutines.launch
 import androidx.compose.material3.*
@@ -246,8 +247,9 @@ private fun DailyIntakeSheet(
 @Composable
 private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitmap>?, onClick: () -> Unit) {
     val container = drink.container
-    val sticker = stickers?.getOrNull(container?.ordinal ?: stickers.lastIndex)
-    val spec = if (container == null) HydroStickers.historyCustom else HydroStickers.history
+    val sticker = drink.customContainerId?.let { rememberContainerSticker(it) }
+        ?: stickers?.getOrNull(container?.ordinal ?: stickers.lastIndex)
+    val spec = if (container == null && drink.customContainerId == null) HydroStickers.historyCustom else HydroStickers.history
     Row(
         modifier = Modifier.fillMaxWidth()
             .bounceClickable(role = Role.Button, onClickLabel = stringResource(R.string.edit_drink), onClick = onClick)
@@ -264,7 +266,7 @@ private fun IntakeRow(drink: IntakeEntry, time: String, stickers: List<ImageBitm
         }
         Column(Modifier.weight(1f)) {
             Text("${drink.amountMl} ml", style = HydroType.rowTitle)
-            Text(container?.label() ?: stringResource(R.string.custom_amount), style = MaterialTheme.typography.bodyMedium,
+            Text(container?.label() ?: stringResource(if (drink.customContainerId != null) R.string.my_container else R.string.custom_amount), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(time, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

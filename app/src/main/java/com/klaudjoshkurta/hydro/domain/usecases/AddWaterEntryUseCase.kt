@@ -11,12 +11,15 @@ class AddWaterEntryUseCase @Inject constructor(
         amountMl: Int,
         container: DrinkContainer? = null,
         timestampMillis: Long = System.currentTimeMillis(),
+        customContainerId: String? = null,
     ) {
         require(amountMl > 0) { "Water amount must be positive." }
+        require(container == null || customContainerId == null)
         waterRepository.addEntry(
             amountMl = amountMl,
             timestampMillis = timestampMillis,
             container = container,
+            customContainerId = customContainerId,
         )
     }
 }

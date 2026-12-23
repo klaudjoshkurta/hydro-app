@@ -122,11 +122,14 @@ internal fun HomeScreen(
     fishMessagesEnabled: Boolean,
     selectedFish: BowlFish,
     onFishSelected: (BowlFish) -> Unit,
+    library: ContainerLibrary? = ContainerLibrary(),
+    onAddPhoto: (PhotoContainer) -> Unit = {},
+    onCreateContainer: () -> Unit = {},
 ) {
     val animation = rememberIntakeAnimation(waterMl)
     val feedback = rememberHydroFeedback()
     var pickingFish by rememberSaveable { mutableStateOf(false) }
-    val stickers = if (showAddSheet) pickers?.value?.containers else null
+    val stickers = if (showAddSheet && library != null) pickers?.value?.containers else null
     val fishStickers = if (pickingFish) pickers?.value?.fish else null
     val waiting = showAddSheet && stickers == null
     BackHandler(enabled = waiting) { onShowAddSheet(false) }
@@ -248,8 +251,11 @@ internal fun HomeScreen(
                 onSelect = onFishSelected,
                 onDismiss = { pickingFish = false },
             )
-        } else if (showAddSheet && stickers != null) {
+        } else if (showAddSheet && stickers != null && library != null) {
             AddWaterBottomSheet(
+                library = library,
+                onSelectPhoto = onAddPhoto,
+                onCreateContainer = onCreateContainer,
                 stickers = stickers,
                 unit = unit,
                 visible = sheetVisible,

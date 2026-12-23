@@ -10,7 +10,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import com.klaudjoshkurta.hydro.R
@@ -44,7 +43,7 @@ private enum class MenuItem(val icon: Int, val title: Int, val subtitle: Int) {
 fun MenuScreen(
     profileName: String,
     avatarColor: AvatarColor,
-    sticker: ImageBitmap?,
+    avatarSeed: String,
     onNavigateToAchievements: () -> Unit,
     onNavigateToDrinkingTips: () -> Unit,
     onNavigateToAbout: () -> Unit,
@@ -76,7 +75,7 @@ fun MenuScreen(
                     .verticalScroll(rememberScrollState()).padding(Space.x5),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ProfileAvatar(profileName, avatarColor, sticker)
+                ProfileAvatar(profileName, avatarColor, avatarSeed)
                 if (profileName.isNotBlank()) {
                     Spacer(Modifier.height(Space.x3))
                     Text(
@@ -149,7 +148,7 @@ private fun MenuScreenPreview() {
         MenuScreen(
             profileName = PreviewData.name,
             avatarColor = AvatarColor.Lavender,
-            sticker = null,
+            avatarSeed = "Hydro",
             onNavigateToAchievements = {},
             onNavigateToDrinkingTips = {},
             onNavigateToAbout = {},

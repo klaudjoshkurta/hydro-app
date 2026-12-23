@@ -1,13 +1,10 @@
 package com.klaudjoshkurta.hydro.ui.profile
 
-import com.klaudjoshkurta.hydro.utils.stickerPop
-
 import com.klaudjoshkurta.hydro.ui.components.HydroButton
 import com.klaudjoshkurta.hydro.ui.components.HydroIconButton
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -30,7 +27,6 @@ import com.klaudjoshkurta.hydro.R
 import com.klaudjoshkurta.hydro.ui.theme.HydroShapes
 import com.klaudjoshkurta.hydro.ui.theme.Space
 import com.klaudjoshkurta.hydro.ui.theme.HydroType
-import com.klaudjoshkurta.hydro.ui.theme.HydroStickers
 import com.klaudjoshkurta.hydro.ui.theme.HydroSizes
 import com.klaudjoshkurta.hydro.ui.components.rememberHydroFeedback
 import com.klaudjoshkurta.hydro.ui.components.WithoutRipple
@@ -52,11 +48,8 @@ enum class AvatarColor(val background: Color, val ink: Color) {
 }
 
 @Composable
-internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitmap?) {
-    if (sticker != null) {
-        Image(sticker, stringResource(R.string.profile_sticker), Modifier.size(HydroStickers.avatarSize).stickerPop())
-        return
-    }
+internal fun ProfileAvatar(name: String, color: AvatarColor, seed: String) {
+    val avatar = rememberLorelei(seed)
     val initials = remember(name) {
         val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         fun String.initial() = substring(0, offsetByCodePoints(0, 1))
@@ -68,7 +61,8 @@ internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitma
     }
     Surface(shape = HydroShapes.circle, color = color.background, contentColor = color.ink) {
         Box(Modifier.size(HydroSizes.initialsAvatar), contentAlignment = Alignment.Center) {
-            Text(initials, style = HydroType.displaySmallBold)
+            if (avatar != null) Image(avatar, stringResource(R.string.profile_avatar), Modifier.fillMaxSize())
+            else Text(initials, style = HydroType.displaySmallBold)
         }
     }
 }
@@ -78,15 +72,15 @@ internal fun ProfileAvatar(name: String, color: AvatarColor, sticker: ImageBitma
 internal fun ProfileScreen(
     name: String,
     avatarColor: AvatarColor,
-    photo: ProfilePhoto?,
-    onSave: (String, AvatarColor, ProfilePhoto?) -> Unit,
+    avatarSeed: String,
+    onSave: (String, AvatarColor, String) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf(name) }
     var selected by rememberSaveable { mutableStateOf(avatarColor) }
     val trimmed = draft.trim()
-    val avatar = rememberAvatarState(photo)
-    val canSave = trimmed != name || selected != avatarColor || avatar.photo !== photo
+    var seed by rememberSaveable(avatarSeed) { mutableStateOf(avatarSeed) }
+    val canSave = trimmed != name || selected != avatarColor || seed != avatarSeed
     val feedback = rememberHydroFeedback()
     WithoutRipple {
         Scaffold(
@@ -111,9 +105,9 @@ internal fun ProfileScreen(
                     .verticalScroll(rememberScrollState()).padding(Space.x6),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                AvatarEditor(draft, selected, avatar)
+                AvatarEditor(draft, selected, seed) { seed = it }
                 Spacer(Modifier.height(Space.x6))
-                if (avatar.photo == null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.avatar_color), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(Space.x2))
                     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
@@ -150,7 +144,6 @@ internal fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.display_name)) },
                     placeholder = { Text(stringResource(R.string.hydro_user)) },
-                    supportingText = { if (avatar.photo == null) Text(stringResource(R.string.initials_hint)) },
                     singleLine = true,
                     shape = HydroShapes.profileField,
                     keyboardOptions = KeyboardOptions(
@@ -164,7 +157,7 @@ internal fun ProfileScreen(
                     enabled = canSave,
                     onClick = {
                         feedback.tap()
-                        onSave(trimmed, selected, avatar.photo)
+                        onSave(trimmed, selected, seed)
                     },
                 ) { Text(stringResource(R.string.save_changes)) }
             }
@@ -179,7 +172,7 @@ private fun ProfileScreenPreview() {
         ProfileScreen(
             name = PreviewData.name,
             avatarColor = AvatarColor.Lavender,
-            photo = null,
+            avatarSeed = "Hydro",
             onSave = { _, _, _ -> },
             onNavigateBack = {},
         )
@@ -190,6 +183,6 @@ private fun ProfileScreenPreview() {
 @Composable
 private fun ProfileAvatarPreview() {
     PreviewSurface {
-        ProfileAvatar(PreviewData.name, AvatarColor.Mint, sticker = null)
+        ProfileAvatar(PreviewData.name, AvatarColor.Mint, seed = "Hydro")
     }
 }

@@ -1,6 +1,5 @@
 package com.klaudjoshkurta.hydro.data.repository
 
-import com.klaudjoshkurta.hydro.data.local.AvatarFileStore
 import com.klaudjoshkurta.hydro.data.local.UserPreferencesDataSource
 import com.klaudjoshkurta.hydro.domain.model.BowlFish
 import com.klaudjoshkurta.hydro.domain.model.ThemeMode
@@ -12,7 +11,6 @@ import javax.inject.Inject
 
 class UserPreferencesRepositoryImpl @Inject constructor(
     private val dataSource: UserPreferencesDataSource,
-    private val avatarFiles: AvatarFileStore,
 ) : UserPreferencesRepository {
 
     override fun observeUserProfile(): Flow<UserProfile> = dataSource.userProfile
@@ -40,13 +38,5 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun updateAvatarColor(color: String) = dataSource.updateAvatarColor(color)
 
-    override suspend fun saveAvatarSticker(png: ByteArray): String =
-        avatarFiles.write(png).also { path -> dataSource.updateAvatarPath(path) }
-
-    override suspend fun clearAvatarSticker() {
-        dataSource.updateAvatarPath(null)
-        avatarFiles.delete()
-    }
-
-    override suspend fun readAvatarSticker(path: String): ByteArray? = avatarFiles.read(path)
+    override suspend fun updateAvatarSeed(seed: String) = dataSource.updateAvatarSeed(seed)
 }

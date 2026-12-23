@@ -70,6 +70,10 @@ class HomeViewModel @Inject constructor(
         appScope.launch { addWaterEntry(amountMl = container.amountMl, container = container) }
     }
 
+    fun addPhotoContainer(container: PhotoContainer) {
+        appScope.launch { addWaterEntry(container.amountMl, customContainerId = container.id) }
+    }
+
     fun addCustomAmount(amountMl: Int) {
         if (amountMl <= 0) return
         showAddSheet(false)
