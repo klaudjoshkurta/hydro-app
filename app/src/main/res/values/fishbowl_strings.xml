@@ -1,0 +1,257 @@
+<resources>
+    <string name="history">Water history</string>
+    <string name="back">Back</string>
+    <string name="today">Today</string>
+    <string name="today_date">Today · %1$s</string>
+    <string name="goal_percent">%1$d%% of your %2$d ml goal</string>
+    <string name="history_empty">No drinks logged for this day.</string>
+    <string name="drinks">Drinks (%1$d)</string>
+    <string name="edit_drink">Edit drink</string>
+    <string name="custom_amount">Custom amount</string>
+    <string name="delete_digit">Delete last digit</string>
+    <string name="clear">Clear</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="avatar_color">Avatar color</string>
+    <string name="display_name">Display name</string>
+    <string name="fishbowl_user">Fishbowl User</string>
+    <string name="save_changes">Save changes</string>
+    <string name="color_lavender">Lavender</string>
+    <string name="color_sky">Sky</string>
+    <string name="color_mint">Mint</string>
+    <string name="color_honey">Honey</string>
+    <string name="color_coral">Coral</string>
+    <string name="choose_fish">Choose fish</string>
+    <string name="daily_intake">Today’s water intake: %1$s</string>
+    <string name="edit_goal">Edit daily goal</string>
+    <string name="goal_amount">Daily goal · %1$s</string>
+    <string name="menu">Menu</string>
+    <string name="add_water">Add water</string>
+    <string name="achievements">Achievements</string>
+    <string name="achievements_summary">Track your hydration milestones</string>
+    <string name="tips">Drinking tips</string>
+    <string name="tips_summary">Build a daily water habit</string>
+    <string name="settings">Settings</string>
+    <string name="settings_summary">Manage your preferences</string>
+    <string name="about">About Fishbowl</string>
+    <string name="about_summary">Learn more about the app</string>
+    <string name="sticker_failed">Couldn’t create a sticker. Try another photo.</string>
+    <string name="creating_sticker">Creating your sticker…</string>
+    <string name="sticker_preview">Sticker preview</string>
+    <string name="local_processing">Background removal happens on this device.</string>
+    <string name="daily_goal">Daily goal</string>
+    <string name="continue_action">Continue</string>
+    <string name="set_daily_goal">Set your daily goal</string>
+    <string name="skip">Skip</string>
+    <string name="pick_fish">Choose your fish</string>
+    <string name="fish_arrival">Your fish appears halfway to your goal.</string>
+    <string name="start_tracking">Start tracking</string>
+    <string name="welcome">Welcome to Fishbowl</string>
+    <string name="welcome_intro">Log a drink to fill your bowl. At halfway to your daily goal, your fish swims in.</string>
+    <string name="ask_name">What’s your name?</string>
+    <string name="optional_name">Display name (optional)</string>
+    <string name="get_started">Get started</string>
+    <string name="step_count">Step %1$d of 3</string>
+    <string name="maximum">Maximum %1$d %2$s</string>
+    <string name="minimum">Minimum %1$d %2$s</string>
+    <string name="flavor">Try a new flavor</string>
+    <string name="flavor_detail">Add a slice of lemon, a few mint leaves or frozen berries to your water.</string>
+    <string name="habit">Make it a habit</string>
+    <string name="breakfast">Start with breakfast</string>
+    <string name="breakfast_detail">Pour a glass of water while your coffee brews or your tea steeps.</string>
+    <string name="pack_bottle">Pack a bottle</string>
+    <string name="pack_bottle_detail">Leave a filled bottle next to your keys so it’s easy to grab on your way out.</string>
+    <string name="keep_visible">Keep water in sight</string>
+    <string name="keep_visible_detail">Put a glass on your desk and refill it when you take a break.</string>
+    <string name="favorite_cup">Choose a favorite cup</string>
+    <string name="favorite_cup_detail">Measure how much your cup holds once so you know what to log each time.</string>
+    <string name="save_goal">Save goal</string>
+    <string name="small_cup">Small Cup</string>
+    <string name="glass">Glass</string>
+    <string name="mug">Mug</string>
+    <string name="bottle">Bottle</string>
+    <string name="tumbler">Tumbler</string>
+    <string name="jug">Jug</string>
+    <string name="version">Version %1$s</string>
+    <string name="about_intro">Fishbowl turns your daily water goal into a fishbowl that fills with every drink you log.</string>
+    <string name="log_drink">Log a drink</string>
+    <string name="log_drink_detail">Tap + to choose a container or enter a custom amount.</string>
+    <string name="set_goal">Set your goal</string>
+    <string name="set_goal_detail">Tap the daily goal above the bowl to change it.</string>
+    <string name="explore_badges">Explore the badges</string>
+    <string name="explore_badges_detail">Open Achievements to see the streak needed for each badge.</string>
+    <string name="appearance">Appearance</string>
+    <string name="feedback">Feedback</string>
+    <string name="fish_messages">Fish messages</string>
+    <string name="fish_messages_detail">Show encouraging messages in the fishbowl.</string>
+    <string name="haptics">Haptic feedback</string>
+    <string name="haptics_detail">Feel a light vibration when you tap.</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="streak">%1$d-day streak</string>
+    <plurals name="next_badge">
+        <item quantity="one">%1$d day to your next badge</item>
+        <item quantity="other">%1$d days to your next badge</item>
+    </plurals>
+    <string name="badges">Streak badges</string>
+    <!-- “Earned” stays the same for every badge count. -->
+    <string name="badges_earned" xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">%1$d of %2$d earned</string>
+    <string name="badge_details">Show badge details</string>
+    <string name="earned">Earned</string>
+    <string name="locked">Locked</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="badge_earned">
+        <item quantity="one">You earned this badge by reaching your daily water goal %1$d day.</item>
+        <item quantity="other">You earned this badge by reaching your daily water goal %1$d days in a row.</item>
+    </plurals>
+    <plurals name="badge_unlock">
+        <item quantity="one">Reach your daily water goal %1$d day to unlock this badge.</item>
+        <item quantity="other">Reach your daily water goal %1$d days in a row to unlock this badge.</item>
+    </plurals>
+    <plurals name="badge_progress">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
+    <string name="delete_drink">Delete drink?</string>
+    <string name="delete_drink_detail">Remove the %1$d ml logged at %2$s from this day’s total?</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="amount_error">Enter 1 to 5000 ml.</string>
+    <string name="time">Time</string>
+    <string name="save">Save</string>
+    <string name="fish_goldfish">Goldfish</string>
+    <string name="fish_clownfish">Clownfish</string>
+    <string name="fish_betta">Betta</string>
+    <string name="fish_pufferfish">Pufferfish</string>
+    <string name="fish_axolotl">Axolotl</string>
+    <string name="fish_jellyfish">Jellyfish</string>
+    <string name="fish_octopus">Octopus</string>
+    <string-array name="message_goldfish_goal">
+        <item>Goal met, buddy!</item>
+        <item>You’re golden!</item>
+        <item>High fin, friend!</item>
+    </string-array>
+    <string-array name="message_clownfish_goal">
+        <item>Goal! Cue the bubbles!</item>
+        <item>Sip, sip, hooray!</item>
+        <item>Fin-tastic finish!</item>
+    </string-array>
+    <string-array name="message_betta_goal">
+        <item>Goal met. Bravo!</item>
+        <item>A toast to you!</item>
+        <item>A flawless finish.</item>
+    </string-array>
+    <string-array name="message_pufferfish_goal">
+        <item>GOAL! I might burst!</item>
+        <item>I’m puffed with pride!</item>
+        <item>Round of applause!</item>
+    </string-array>
+    <string-array name="message_axolotl_goal">
+        <item>Goal met. Nap time?</item>
+        <item>Let’s chill a bit.</item>
+        <item>Cozy victory!</item>
+    </string-array>
+    <string-array name="message_jellyfish_goal">
+        <item>Goal met. Let’s float.</item>
+        <item>You’re glowing.</item>
+        <item>Rest in the ripples.</item>
+    </string-array>
+    <string-array name="message_octopus_goal">
+        <item>Goal! Eight thumbs up!</item>
+        <item>All arms applaud!</item>
+        <item>Ink-credible finish!</item>
+    </string-array>
+    <string-array name="message_goldfish_close">
+        <item>%1$d ml to go, pal!</item>
+        <item>We’re so close!</item>
+        <item>I’m rooting for you!</item>
+    </string-array>
+    <string-array name="message_clownfish_close">
+        <item>%1$d ml to the fin-ish!</item>
+        <item>Sea the finish line?</item>
+        <item>Almost fin-ished!</item>
+    </string-array>
+    <string-array name="message_betta_close">
+        <item>%1$d ml left. Exquisite.</item>
+        <item>A grand finale awaits.</item>
+        <item>Such finesse!</item>
+    </string-array>
+    <string-array name="message_pufferfish_close">
+        <item>Just %1$d ml left!</item>
+        <item>SO close!</item>
+        <item>I can barely wait!</item>
+    </string-array>
+    <string-array name="message_axolotl_close">
+        <item>%1$d ml left. No rush.</item>
+        <item>Almost there, friend.</item>
+        <item>Take your time.</item>
+    </string-array>
+    <string-array name="message_jellyfish_close">
+        <item>%1$d ml to the shore.</item>
+        <item>Drifting closer…</item>
+        <item>Easy does it.</item>
+    </string-array>
+    <string-array name="message_octopus_close">
+        <item>%1$d ml left. I counted!</item>
+        <item>All arms on deck!</item>
+        <item>Goal within reach!</item>
+    </string-array>
+    <string-array name="message_goldfish_progress">
+        <item>%1$d%%! Look at us go!</item>
+        <item>Sip buddies!</item>
+        <item>You made my day!</item>
+    </string-array>
+    <string-array name="message_clownfish_progress">
+        <item>%1$d%%? Holy mackerel!</item>
+        <item>Water you up to?</item>
+        <item>Making a splash!</item>
+    </string-array>
+    <string-array name="message_betta_progress">
+        <item>%1$d%%. Simply splendid.</item>
+        <item>Impeccable taste.</item>
+        <item>A graceful pace.</item>
+    </string-array>
+    <string-array name="message_pufferfish_progress">
+        <item>%1$d%% already?!</item>
+        <item>Tiny sip, BIG win!</item>
+        <item>You’re a big deal!</item>
+    </string-array>
+    <string-array name="message_axolotl_progress">
+        <item>%1$d%% and cozy.</item>
+        <item>Small sips count.</item>
+        <item>I saved you a spot.</item>
+    </string-array>
+    <string-array name="message_jellyfish_progress">
+        <item>%1$d%%. Go with the flow.</item>
+        <item>Breathe in. Float.</item>
+        <item>One ripple at a time.</item>
+    </string-array>
+    <string-array name="message_octopus_progress">
+        <item>%1$d%%! High eight!</item>
+        <item>You’ve got a grip!</item>
+        <item>I’d lend you a hand.</item>
+    </string-array>
+    <string name="shuffle_avatar">Shuffle avatar</string>
+    <string name="profile_avatar">Profile avatar</string>
+    <string name="avatar_hint">Choose an avatar or shuffle for a new one.</string>
+    <string name="camera_unavailable">Camera unavailable. Try again.</string>
+    <string name="new_container">Add a container</string>
+    <string name="my_container">My container</string>
+    <string name="last_used">Last used</string>
+    <string name="container_framing">Place one container against a plain background. Include the rim, base and handle, with space on every side.</string>
+    <string name="container_incomplete">Keep the entire container in frame. Try again with just one container and a clear margin around it.</string>
+    <string name="container_complete">The entire container is visible</string>
+    <string name="take_container_photo">Take a photo</string>
+    <string name="save_container">Save container</string>
+    <string name="saving_container">Saving container…</string>
+    <string name="container_save_failed">Couldn’t save this container. Try again.</string>
+    <string name="container_model">The background removal model is not ready. Check your connection and Google Play services, then try again.</string>
+    <string name="downloading_container_model">Downloading background removal model…</string>
+    <string name="container_not_recognized">That doesn’t look like a drink container. Take a photo of a cup, glass, mug, or bottle.</string>
+    <string name="capacity">Capacity (1–5000 ml)</string>
+    <string name="retake">Retake photo</string>
+    <string name="retry_container">Retry with this photo</string>
+</resources>

@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.klaudjoshkurta.hydro"
+    namespace = "com.klaudjoshkurta.fishbowl"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.klaudjoshkurta.hydro"
+        applicationId = "com.klaudjoshkurta.fishbowl"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

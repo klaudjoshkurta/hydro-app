@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Hydro"
+rootProject.name = "Fishbowl"
 include(":app")
