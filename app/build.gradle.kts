@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -40,6 +41,35 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.jvmArgs(
+                    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                    "--add-opens=java.base/java.util=ALL-UNNAMED",
+                    "--add-opens=java.base/java.io=ALL-UNNAMED",
+                    "--add-opens=java.base/java.net=ALL-UNNAMED",
+                    "--add-opens=java.base/java.security=ALL-UNNAMED",
+                    "--add-opens=java.base/java.text=ALL-UNNAMED",
+                    "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                    "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
+                    "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+                    "--enable-native-access=ALL-UNNAMED",
+                )
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Google's Maven Central mirror avoids repo1.maven.org 429s on large SDK jars.
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2",
+                )
+            }
+        }
+    }
+}
+
+roborazzi {
+    outputDir.set(rootProject.layout.projectDirectory.dir("store-assets/raw"))
 }
 
 room {
@@ -85,10 +115,30 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+val composeStoreAssets = tasks.register<Exec>("composeStoreAssets") {
+    group = "store assets"
+    description = "Frame raw JVM screenshots into Play Store images."
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/store-assets/compose_store_assets.py")
+    mustRunAfter("recordRoborazziDebug")
+}
+
+tasks.register("generateStoreAssets") {
+    group = "store assets"
+    description = "Record JVM screenshots, then compose Play Store assets."
+    dependsOn("recordRoborazziDebug", composeStoreAssets)
 }
