@@ -1,0 +1,43 @@
+{
+  "screens": [
+    "home",
+    "add-water",
+    "daily-goal",
+    "achievements",
+    "onboarding",
+    "menu",
+    "tips",
+    "settings"
+  ],
+  "storeTheme": "light",
+  "languages": {
+    "en": {
+      "featureTitle": "Fishbowl",
+      "featureSubtitle": "Fill your bowl. Meet your fish.",
+      "screens": {
+        "home": "Watch your bowl fill",
+        "add-water": "Log a drink in one tap",
+        "daily-goal": "Set a goal that fits your day",
+        "achievements": "Keep a streak worth showing",
+        "onboarding": "Your daily goal, made visible",
+        "menu": "A calm home for every habit",
+        "tips": "Small habits, more water",
+        "settings": "Make Fishbowl yours"
+      }
+    },
+    "el": {
+      "featureTitle": "Fishbowl",
+      "featureSubtitle": "Γέμισε τη γυάλα. Γνώρισε το ψαράκι σου.",
+      "screens": {
+        "home": "Δες τη γυάλα να γεμίζει",
+        "add-water": "Κατέγραψε νερό με ένα πάτημα",
+        "daily-goal": "Όρισε στόχο που σου ταιριάζει",
+        "achievements": "Κράτα ένα σερί που αξίζει",
+        "onboarding": "Ο στόχος σου, ορατός κάθε μέρα",
+        "menu": "Όλα σε ένα ήρεμο μέρος",
+        "tips": "Μικρές συνήθειες, περισσότερο νερό",
+        "settings": "Κάνε το Fishbowl δικό σου"
+      }
+    }
+  }
+}
